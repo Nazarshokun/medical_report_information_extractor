@@ -82,6 +82,12 @@ This app assumes you already have de-identified reports, whether as plaintext fi
 - `config/schema.json`: sample extraction schema
 - `config/schema_discharge.json` and `config/instructions/discharge_summary.txt`:
   discharge-summary preset mapped to lymphoma registry REDCap fields
+- `config/schema_timeline.json` and `config/instructions/clinical_timeline.txt`:
+  clinical-timeline preset for Ukrainian discharge summaries, laboratory, CT,
+  PET-CT and pathology reports. Each dated event becomes one free-text entry
+  and the app sorts the entries by date. Turn off "Pre-screen and skip
+  non-pathology documents" when using it, or everything except
+  immunohistochemistry reports is skipped.
 - `CITATION.cff` and `.zenodo.json`: citation metadata
 
 ## Run

@@ -1918,6 +1918,28 @@ def _unverified_markers(parsed: dict | list, report_text: str) -> list[str]:
     return unverified
 
 
+def _sort_timeline(parsed: dict | list) -> None:
+    """Stable-sort a `timeline` array by each event's `date`, undated events last.
+
+    The instructions ask for chronological order, but a model writes events as
+    it meets them in the text and leaves a few out of place. ISO dates and their
+    partial forms sort correctly as strings (2024 < 2024-03 < 2024-03-05).
+    """
+    if not isinstance(parsed, dict):
+        return
+    events = parsed.get("timeline")
+    if not isinstance(events, list) or not all(isinstance(event, dict) for event in events):
+        return
+
+    def sort_key(event: dict) -> tuple[int, str]:
+        date = event.get("date")
+        if isinstance(date, str) and re.fullmatch(r"\d{4}(-\d{2}){0,2}", date.strip()):
+            return (0, date.strip())
+        return (1, "")
+
+    events.sort(key=sort_key)
+
+
 @st.cache_data(show_spinner=False)
 def cached_extract_outcome(
     *,
@@ -2040,6 +2062,8 @@ Pathology report text:
             parsed["extraction_confidence_reason"] = (
                 f"{prior} | {note}" if isinstance(prior, str) and prior.strip() else note
             )
+
+    _sort_timeline(parsed)
 
     return ExtractionOutcome(
         success=True,
@@ -2631,6 +2655,7 @@ with config_col:
         "schema_fast.json": "Fast / free-form — metadata + all-markers catch-all (schema_fast.json)",
         "schema_ukr.json": "Ukrainian — full (schema_ukr.json)",
         "schema_discharge.json": "Discharge summary — registry registration fields (schema_discharge.json)",
+        "schema_timeline.json": "Clinical timeline — dated events from discharge / lab / CT / PET-CT / pathology (schema_timeline.json)",
     }
     schema_names = list(schema_choices.keys()) or ["schema.json"]
     # Keyed so the choice survives page switches; a preset deleted on the Schema

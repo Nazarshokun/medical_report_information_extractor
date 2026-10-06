@@ -1,0 +1,161 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "record_id_from_source_name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Extract the registry record id from the source filename (for example 0123LYMREG). Use null if absent."
+    },
+    "not_report": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "not_report",
+        null
+      ],
+      "description": "Set to 'not_report' if the document is not a medical document (discharge summary, laboratory report, CT, PET-CT, pathology report or similar). Otherwise use null."
+    },
+    "document_type": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "discharge_summary",
+        "laboratory",
+        "ct",
+        "pet_ct",
+        "pathology",
+        "mixed",
+        "other",
+        null
+      ],
+      "description": "Type of the document as a whole. Use 'mixed' when the source contains several separate documents of different types."
+    },
+    "document_date": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Date the document was issued (discharge date for a discharge summary). YYYY-MM-DD when possible."
+    },
+    "diagnosis_text": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Main clinical diagnosis as written in the document, translated into English. Use null if the document states none."
+    },
+    "timeline": {
+      "type": "array",
+      "maxItems": 80,
+      "description": "Every clinical event in the document: one entry per study, laboratory analysis, pathology report, procedure, treatment course or cycle, and hospital stay. Use an empty array if there are none.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "date_as_written": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The date or period of this event copied exactly as the document writes it (for example '12.02.2024', 'з 03.06.2024 по 11.06.2024', 'з січня 2024 р.'). Use null if no date is given."
+          },
+          "date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Date the event took place (study performed, sample taken, report issued, course started), YYYY-MM-DD. When the document gives only a month and year write YYYY-MM (for example 2024-01, never 2024-01-01), and only a year write YYYY. For a period, the start date. Use null if no date is given."
+          },
+          "date_end": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "End date when the event is a period written as 'з ... по ...' (a hospital stay from admission to discharge, a treatment course), same format as `date`. Otherwise null."
+          },
+          "event_type": {
+            "type": "string",
+            "enum": [
+              "hospitalization",
+              "laboratory",
+              "ct",
+              "pet_ct",
+              "pathology",
+              "other_imaging",
+              "procedure",
+              "treatment",
+              "other"
+            ],
+            "description": "hospitalization = inpatient stay; laboratory = blood, urine, biochemistry, serology, virology; ct = CT scan; pet_ct = PET-CT; pathology = histology, immunohistochemistry, cytology, bone marrow, flow cytometry, molecular or FISH; other_imaging = ultrasound, MRI, X-ray, echocardiography, endoscopy; procedure = biopsy, surgery, puncture, catheter placement; treatment = chemotherapy, immunotherapy, radiotherapy, transplant or other therapy; other = consultation or anything else."
+          },
+          "title": {
+            "type": "string",
+            "description": "Short English label for the event, for example 'CT chest, abdomen and pelvis with contrast', 'Complete blood count', 'R-CHOP cycle 3', 'Excisional biopsy of left cervical lymph node'."
+          },
+          "findings": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 3000,
+            "description": "Free text in English with everything the document reports for this event and nothing taken from other events: values with units and reference ranges, measurements, description and the stated conclusion. No names, addresses or ID numbers. Use null if only the event itself is mentioned."
+          }
+        },
+        "required": [
+          "date_as_written",
+          "date",
+          "date_end",
+          "event_type",
+          "title",
+          "findings"
+        ]
+      }
+    },
+    "recommendations": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Recommendations, planned studies and planned treatment stated in the document, in English, as written. Use null if there are none."
+    },
+    "extraction_confidence": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "high",
+        "medium",
+        "low",
+        null
+      ],
+      "description": "Overall confidence that the timeline is correct and complete: 'high' = text clear and every date explicit; 'medium' = some ambiguity; 'low' = text garbled/OCR-poor or dates inferred."
+    },
+    "extraction_confidence_reason": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "One short sentence on what made the timeline easy or hard to build."
+    }
+  },
+  "required": [
+    "record_id_from_source_name",
+    "not_report",
+    "document_type",
+    "document_date",
+    "diagnosis_text",
+    "timeline",
+    "recommendations",
+    "extraction_confidence",
+    "extraction_confidence_reason"
+  ]
+}
