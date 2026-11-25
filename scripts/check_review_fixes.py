@@ -35,14 +35,21 @@ def check(name, ok, detail=""):
 
 
 # --- 1. retry budget and the fuller partial ------------------------------------------------------
-check("Claude 64,000 -> 128,000 on retry", app._next_output_budget(64000, "anthropic") == 128000)
-check("Claude 128,000 stays", app._next_output_budget(128000, "anthropic") == 128000)
-check("local 20,000 -> 32,000", app._next_output_budget(20000, "openai") == 32000)
-check("local 40,000 is never cut to 32,000", app._next_output_budget(40000, "openai") == 40000)
+check("64,000 -> 128,000 when the model allows it", app._next_output_budget(64000, 128000) == 128000)
+check("128,000 stays", app._next_output_budget(128000, 128000) == 128000)
+check("local 20,000 -> 32,000", app._next_output_budget(20000, app._retry_ceiling("openai", None, "m", 20000)) == 32000)
+check("local 40,000 is never cut to 32,000", app._next_output_budget(40000, app._retry_ceiling("openai", None, "m", 40000)) == 40000)
+haiku = SimpleNamespace(models=SimpleNamespace(retrieve=lambda model: SimpleNamespace(max_tokens=64000)))
+check("Claude's retry stops at the model's own cap (Haiku 4.5: 64,000)", app._retry_ceiling("anthropic", haiku, "claude-haiku-4-5", 64000) == 64000)
+check("an unknown Claude cap does not raise the budget", app._retry_ceiling("anthropic", SimpleNamespace(), "claude-x", 64000) == 64000)
 long_partial = {"study": "x", "results": [{"o": i, "hr": 1.5} for i in range(41)]}
 short_partial = {"study": "x", "results": [{"o": i, "hr": 1.5} for i in range(13)]}
 check("candidate size sees list entries", app._candidate_size(long_partial) > app._candidate_size(short_partial))
-check("nulls and empty strings do not count", app._candidate_size({"a": None, "b": "", "c": [None]}) == 0)
+check("nulls and empty strings do not count", app._filled_values({"a": None, "b": "", "c": [None]}) == 0)
+loop = {"id": "x", "diagnosis_text": "y", "additional_markers": [{"marker": "CD3", "value": 2}] * 121}
+further = {"id": "x", "diagnosis_text": "y", "additional_markers": [{"marker": "CD3", "value": 2}], "diagnosis": "DLBCL", "conclusion": "z"}
+check("a loop's repeats count once", app._filled_values(loop) == 4)
+check("an answer that got further through the schema beats a longer loop", app._candidate_size(further) > app._candidate_size(loop))
 
 schema = {"type": "object", "properties": {"study": {"type": "string"}, "results": {"type": "array"}},
           "required": ["study", "results"], "additionalProperties": False}
@@ -79,6 +86,31 @@ check("retry budget is not cut below the user's 40,000", calls.budgets == [40000
 check("the fuller cut-off answer is kept (41 entries, not 13)", len(outcome.parsed_json["results"]) == 41, str(len(outcome.parsed_json["results"])))
 check("status stays truncated", outcome.status_label == "truncated")
 
+# Claude: a cut-off answer is retried no higher than the model's own cap.
+class ClaudeStream:
+    def __init__(self, message): self.message = message
+    def __enter__(self): return self
+    def __exit__(self, *exc): return False
+    def get_final_message(self): return self.message
+
+
+class ClaudeMessages:
+    def __init__(self): self.budgets = []
+    def stream(self, **kwargs):
+        self.budgets.append(kwargs["max_tokens"])
+        return ClaudeStream(SimpleNamespace(stop_reason="max_tokens", usage=None, content=[SimpleNamespace(type="text", text=truncated(5))]))
+
+
+claude_messages = ClaudeMessages()
+claude = SimpleNamespace(messages=claude_messages, beta=SimpleNamespace(messages=claude_messages),
+                         models=SimpleNamespace(retrieve=lambda model: SimpleNamespace(max_tokens=64000)))
+app.cached_extract_outcome(
+    _client=claude, backend="anthropic", base_url="", model="claude-haiku-4-5", instructions="x", schema_json=json.dumps(schema),
+    report_text="synthetic", source_file_name="h.txt", report_name="h.txt", json_mode="off",
+    temperature=0.0, max_tokens=64000, max_retries=1,
+)
+check("Haiku 4.5: the retry stays at 64,000 instead of a refused 128,000", claude_messages.budgets == [64000, 64000], str(claude_messages.budgets))
+
 # --- 2. dates -------------------------------------------------------------------------------------
 us = "Biopsy 03/25/2024. Surgery 04/05/2024. Next visit March 5, 2024 and Mar 7th 2024; 12/25/2024."
 check("US order is read from the text", app.numeric_date_order(us) == "mdy")
@@ -89,6 +121,12 @@ check("day-first dates unchanged", app.dates_in_order(eu) == ["2024-03-25", "202
 check("an ambiguous date alone stays day first", app.dates_in_order("on 03/05/2024") == ["2024-05-03"])
 check("12/25/2024 is read even in a day-first text", "2024-12-25" in app.dates_in_order("25.03.2024 and 12/25/2024"))
 check("no false month names", app.dates_in_order("Decision 5, 2024; Marker 12 2024; Mayo 3 2024") == [])
+ukr = "Дата забору: 05.03.2024. Дата видачі: 11.03.2024. Printed 11/14/2024"
+check("one US-style date does not turn a Ukrainian report's dotted dates", app.dates_in_order(ukr) == ["2024-03-05", "2024-03-11", "2024-11-14"], str(app.dates_in_order(ukr)))
+check("a part of a US record is read in the record's order", app.dates_in_order("seen 04/05/2024", "mdy") == ["2024-04-05"])
+part_events = [{"date": "2024-04-05", "date_as_written": "04/05/2024"}]
+app.check_event_dates(part_events, "Visit 04/05/2024.", "mdy")
+check("timeline part: the document's order is used, not the part's", part_events[0]["date"] == "2024-04-05" and part_events[0].get("date_verified") is None, str(part_events))
 events = [{"date": "2024-04-05", "date_as_written": "04/05/2024"}, {"date": "2024-05-04", "date_as_written": "04/05/2024"}]
 app.check_event_dates(events, us)
 check("timeline: a US date kept, a day/month swap corrected", events[0].get("date_verified") is None and events[1]["date"] == "2024-04-05", str(events))
@@ -118,6 +156,13 @@ check("a bad answer keeps the file whole, with a note", len(bad) == 1 and bad[0]
 client, calls = fake_client([('{"report_starts": [3, 8, 999]}', "stop")])
 odd = app.split_prepared_report(backend="openai", client=client, base_url="s4", model="m", prepared_report=report, json_mode="json_schema", temperature=0.1)
 check("lines before the first start join the first report; numbers past the end are dropped", len(odd) == 2 and odd[0].report_text.startswith("[Page 1]"))
+
+client, calls = fake_client([('{"report_starts": [1, 45, 9', "length"), ('{"report_starts": [1]}', "stop")])
+cut = app.split_prepared_report(backend="openai", client=client, base_url="s5", model="m", prepared_report=report, json_mode="json_schema", temperature=0.1)
+check("a cut-off splitter answer keeps the file whole, with a note", len(cut) == 1 and cut[0].report_text == text and "cut off" in cut[0].preparation_warnings[-1], str(cut[0].preparation_warnings))
+app.split_prepared_report(backend="openai", client=client, base_url="s5", model="m", prepared_report=report, json_mode="json_schema", temperature=0.1)
+check("...and it is not cached: the next run asks again", len(calls.requests) == 2)
+check("the splitter's list has a length limit", app.SPLIT_SCHEMA["properties"]["report_starts"].get("maxItems") == 100)
 
 # --- 4. pre-screen cache --------------------------------------------------------------------------
 client, calls = fake_client([("not_report", "stop")])

@@ -73,12 +73,15 @@ for synthetic or already public test documents.
   the result carries a note in both cases. It uses more tokens than text: every
   page is billed as text and as an image. Like every cloud option, it is meant
   for public documents such as published papers, not for patient documents.
-- **Save OCR text as reusable JSON** writes the text of every OCR'd PDF to
-  `ocr_cache/`. With **Reuse saved OCR text automatically** (on by default) a
-  later run takes a PDF's text from there instead of OCR'ing it again, when it is
-  the same file read with the same OCR settings (the same Surya version and DPI,
-  or the same OCR languages). Texts saved before these settings were recorded are
-  reused only if the installed Surya made them.
+- **Save OCR text as reusable JSON** writes the text of every PDF that was OCR'd
+  or transcribed by a vision model to `ocr_cache/` (a PDF read from its own text
+  is not saved). With **Reuse saved OCR text automatically** (on by default) a
+  later run takes a PDF's Surya, Apple Vision or Tesseract text from there instead
+  of OCR'ing it again, when it is the same file read with the same OCR settings
+  (the same Surya version and DPI, or the same OCR languages). Texts saved before
+  these settings were recorded are reused only if the installed Surya made them. A
+  vision model's transcription is reused only when you upload it in "Reuse saved
+  OCR (.json)".
 
 ## What it does not replicate
 
@@ -174,9 +177,12 @@ This app assumes you already have de-identified reports, whether as plaintext fi
   is generated from the registry's data dictionary with
   `scripts/build_pet_meta_schema.py`. Choosing it sets the same options as the
   meta-analysis preset.
-- Choosing a built-in schema preset also selects its instructions and the
-  options it needs; the list is in `presets.py`, and a note under the dropdown
-  says what was changed. Instructions you have edited are kept. The extraction
+- Choosing a built-in schema preset also selects its instructions and sets five
+  options (pre-screen, splitting, long documents, the analysis step and the PDF
+  mode) to what it needs, whichever preset was chosen before: the two paper
+  presets set "Native text only", every other one the default PDF mode. The list
+  is in `presets.py`, and a note under the dropdown says what was changed.
+  Instructions you have edited are kept. The extraction
   prompt names the kind of document each preset reads (a published paper, a
   patient record, ...); the pathology presets keep "pathology report".
 - The **REDCap import** column of the results table says which record each
@@ -231,9 +237,9 @@ If `streamlit` is not on your shell `PATH`, use the Python interpreter from your
 - PDF OCR support requires the local `ocrmypdf` and `tesseract` commands.
 - CSV export includes `source_file_name`, `extraction_status`, and the schema keys as column headers, one row per successfully extracted report. `extraction_status` is `valid`, `schema-warning`, `truncated`, or `needs-review` — or `not_report` / `flow_citometry` for documents the pre-screen skipped, whose fields are left blank.
 - "Download for Excel" gives the same CSV with a UTF-8 byte-order mark so Excel shows accented and Cyrillic text correctly; the plain `results.csv` stays BOM-free for R / pandas.
-- **Split files with multiple reports** asks the model only for the line where each report starts and cuts the file there, so every part is the file's own text, and a file with one report costs a few output tokens.
-- With **Pre-screen** on, every document is screened before the first extraction, so a local server keeps the instructions and the schema read between extractions.
-- A run that is stopped keeps the reports it finished; run it again to do the rest (finished reports come back from the cache at once). The Results panel shows the details of 25 reports at a time, and its files are built when you click a download button.
+- **Split files with multiple reports** asks the model only for the line where each report starts and cuts the file there, so every part is the file's own text, and a file with one report costs a few output tokens instead of a copy of the whole file.
+- With **Pre-screen** on, every document is screened before the first extraction, and the extractions then follow one another. LM Studio keeps the instructions and the schema it has read either way; a server that keeps only its last prompt (llama.cpp with one slot) reads them once instead of once per document.
+- A run that is stopped keeps the reports it finished. Run it again to do the rest: while the app keeps running, a report whose text comes out the same is not sent to the model again, but the PDFs are prepared again (OCR runs again unless its text was saved, and the vision modes transcribe every page again). The Results panel shows the details of 25 reports at a time, and its files are built when you click a download button.
 - The **Evaluation** page compares results with hand-labelled JSONs. Besides accuracy it gives, per field, the gold values found (recall), the model's values that are right (precision), and the counts of wrong, missed and invented values: a field that is empty in both files counts as correct for accuracy, so on mostly empty schemas accuracy alone looks better than the extraction is.
 - The ZIP output includes the prepared plaintext source used for each report as `*.source.txt`.
 

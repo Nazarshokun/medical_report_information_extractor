@@ -4,7 +4,7 @@ No model, no network; Surya is replaced by a stand-in that fails if anything sta
 
     .venv-surya/bin/python -B scripts/check_pages_and_ocr_reuse.py
 """
-import hashlib, io, json, os, shutil, sys, tempfile, zipfile
+import hashlib, json, os, shutil, sys, tempfile
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -65,8 +65,10 @@ settings = {"engine": "surya", "version": version("surya-ocr"), "dpi": max(int(s
 cache = TMP / "ocr_cache"; cache.mkdir()
 (cache / f"scan__{sha[:8]}.json").write_text(json.dumps({
     "schema_version": 2, "source_file": "scan.pdf", "report_name": "scan.pdf", "sha256": sha, "engine": "pdf-surya",
-    "n_chars": 40, "ts": 0, "warnings": ["Surya OCR (on-device, llama.cpp) was used for this report."],
+    "n_chars": 40, "ts": 0,
     "text": "[Page 1]\nIMMUNOHISTOCHEMISTRY: CD30 positive, ALK negative", "ocr_settings": settings,
+    # A note of the run that saved it, as records saved before 2026-11-25 may carry.
+    "warnings": ["Surya OCR (on-device, llama.cpp) was used for this report.", "Not sent to Claude as a PDF file: an old run's note."],
 }), encoding="utf-8")
 
 
@@ -101,6 +103,7 @@ result = run_with_pdf(at, "renamed_scan.pdf", SCAN)
 check("the saved text is used, Surya is not started", result.success and "CD30 positive" in result.prepared_text and result.text_extraction_method == "pdf-surya",
       f"{result.text_extraction_method} {result.preparation_warnings}")
 check("the result says the text was reused", any("was reused" in w for w in result.preparation_warnings), str(result.preparation_warnings))
+check("an old run's note saved with the record is not brought back", not any("Not sent to Claude" in w for w in result.preparation_warnings), str(result.preparation_warnings))
 check("the model got the saved text", any("CD30 positive" in u for u in EXTRACT_USERS))
 check("no duplicate record was written for the new name", sorted(p.name for p in cache.iterdir()) == [f"scan__{sha[:8]}.json"], str(sorted(p.name for p in cache.iterdir())))
 at.checkbox(key="reuse_saved_ocr").uncheck()
@@ -108,6 +111,15 @@ at.run()
 result = run_with_pdf(at, "renamed_scan.pdf", SCAN)
 check("with reuse off, OCR is tried again; Surya failing to start fails that file, not the run", (not result.success) and any("Surya" in w for w in result.preparation_warnings) and not any("was reused" in w for w in result.preparation_warnings), str(result.preparation_warnings))
 check("no exception", not at.exception, str([e.value for e in at.exception]))
+
+# A PDF read from its own text is not OCR'd, so nothing is saved for it.
+doc = fitz.open(); page = doc.new_page(); page.insert_text((72, 100), "PATHOLOGY REPORT. Immunohistochemistry: CD20 positive, CD3 negative. " * 3, fontsize=9)
+BORN_DIGITAL = doc.tobytes(); doc.close()
+at = fresh()
+at.selectbox(key="pdf_input_mode").set_value("native").run()
+before = sorted(p.name for p in cache.iterdir())
+result = run_with_pdf(at, "digital.pdf", BORN_DIGITAL)
+check("native text: extracted, and no record is written to ocr_cache/", result.success and sorted(p.name for p in cache.iterdir()) == before, str(sorted(p.name for p in cache.iterdir())))
 
 # --- 2. Evaluation page ---------------------------------------------------------------------------------------
 ev = AppTest.from_file(str(TMP / "pages" / "3_Evaluation.py"), default_timeout=60)

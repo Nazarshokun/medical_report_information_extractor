@@ -103,6 +103,23 @@ check("back to the IHC preset: pre-screen and split on again, analysis off",
       at.checkbox(key="prescreen_skip").value and at.checkbox(key="split_multi_report_files").value and not at.checkbox(key="reason_first").value)
 check("no exception", not at.exception, str([e.value for e in at.exception]))
 
+# --- 1b. a preset gives the same options whichever preset was picked before it --------------------
+at = fresh()
+surya_offered = any("Force Surya" in label for label in at.selectbox(key="pdf_input_mode").options)
+default_mode = "force_surya" if surya_offered else "auto_ocr_fallback"
+at.selectbox(key="schema_preset").set_value("schema_meta_analysis.json").run()
+check("paper preset: Native text only, long documents off", at.selectbox(key="pdf_input_mode").value == "native" and at.checkbox(key="long_doc_mode").value is False)
+at.selectbox(key="schema_preset").set_value("schema_lupia.json").run()
+check("after a paper preset, LUPIAE puts the default PDF mode and long documents back",
+      at.selectbox(key="pdf_input_mode").value == default_mode and at.checkbox(key="long_doc_mode").value is True,
+      f"{at.selectbox(key='pdf_input_mode').value} {at.checkbox(key='long_doc_mode').value}")
+at.selectbox(key="schema_preset").set_value("schema_timeline.json").run()
+check("after LUPIAE, the timeline preset turns the analysis step off again", at.checkbox(key="reason_first").value is False)
+at.selectbox(key="schema_preset").set_value("schema_meta_analysis.json").run()
+at.selectbox(key="schema_preset").set_value("schema.json").run()
+check("after a paper preset, the IHC preset puts the default PDF mode back", at.selectbox(key="pdf_input_mode").value == default_mode)
+check("no exception", not at.exception, str([e.value for e in at.exception]))
+
 # --- 2. all documents are screened before the first extraction ---------------------------------------
 at = fresh()
 upload_texts(at, {"a.txt": REPORT + "\nCase A", "b.txt": "COVER LETTER to the registry", "c.txt": REPORT + "\nCase C"})

@@ -31,6 +31,7 @@ from page_state import keep_widget_state
 from presets import (
     DEFAULT_DOCUMENT,
     DEFAULT_INSTRUCTIONS,
+    DEFAULT_PDF_MODE,
     PRESETS,
     SETTING_LABELS,
     SETTING_VALUE_LABELS,
@@ -885,7 +886,12 @@ def find_saved_ocr(*, report_name: str, pdf_bytes: bytes, method: str, settings:
     """This PDF's text from ocr_cache/, as an earlier run OCR'd it with the same settings, or None."""
     for path, payload in _saved_ocr_records(hashlib.sha256(pdf_bytes).hexdigest()):
         if _record_matches(payload, method, settings):
-            warnings = [warning for warning in payload.get("warnings") or [] if isinstance(warning, str)]
+            # How the text was made, without notes about the run that saved it (records
+            # saved before 2026-11-25 may carry that run's note on sending PDFs to Claude).
+            warnings = [
+                warning for warning in payload.get("warnings") or []
+                if isinstance(warning, str) and not warning.startswith("Not sent to Claude as a PDF file")
+            ]
             return PreparedReport(
                 report_name=report_name,
                 source_file_name=report_name,
@@ -2617,15 +2623,17 @@ def build_segment_report_name(source_file_name: str, index: int, total: int) -> 
 
 # The splitter asks only where each report starts, as line numbers, and cuts the text
 # itself. It used to ask the model to copy every report out whole: as many output
-# tokens as the file has (about 30-60 s a file on a local model), even for a file with
-# one report, and a copy could drop or change text.
+# tokens as the file has, even for a file with one report, and a copy could drop or
+# change text. Measured 2026-11-25 with Qwen3 30B-A3B on a short one-report file:
+# 2.8 s then, 0.5 s now; the copy took longer the longer the file.
 SPLIT_SYSTEM = (
     "You find where one report ends and the next begins in a file that may hold several "
     "reports. Return JSON only."
 )
 SPLIT_SCHEMA = {
     "type": "object",
-    "properties": {"report_starts": {"type": "array", "items": {"type": "integer"}}},
+    # maxItems stops a model that loops in the list (schema-constrained servers honour it).
+    "properties": {"report_starts": {"type": "array", "items": {"type": "integer"}, "maxItems": 100}},
     "required": ["report_starts"],
     "additionalProperties": False,
 }
@@ -2669,7 +2677,7 @@ def cached_report_starts(
     would also miss the extraction cache.
     """
     lines = report_text.splitlines()
-    content, _finish = run_chat_json(
+    content, finish = run_chat_json(
         backend=backend,
         client=_client,
         model=model,
@@ -2679,9 +2687,13 @@ def cached_report_starts(
         schema=SPLIT_SCHEMA,
         temperature=temperature,
         # A few numbers. Claude's thinking (always on for the newest models) counts here too.
-        max_tokens=2048 if backend == "anthropic" else 512,
+        max_tokens=8192 if backend == "anthropic" else 512,
         reasoning_effort="none",
     )
+    if finish == "length":
+        # A cut-off list repaired by the JSON salvage would give wrong lines ([1, 45, 9 for
+        # [1, 45, 98]): the file is kept whole instead, and nothing is cached.
+        raise ValueError("the answer was cut off at the token cap")
     parsed = parse_json_response(content or "{}")
     starts = parsed.get("report_starts") if isinstance(parsed, dict) else None
     if not isinstance(starts, list):
@@ -2770,14 +2782,42 @@ def split_prepared_report(
 # A retry after a cut-off answer doubles the output budget up to this ceiling (for
 # OpenAI-compatible servers), but never gives it less than the user set.
 MAX_OUTPUT_TOKENS_CEILING = 32000
-# Claude's answers are streamed, so its budget may go up to what the current models allow.
+# The largest output cap the sidebar offers for Claude (streamed, so no timeout limit);
+# a retry goes no higher than the model's own cap (claude_output_limit).
 ANTHROPIC_MAX_OUTPUT_TOKENS = 128000
 
 
-def _next_output_budget(current: int, backend: str) -> int:
+def _next_output_budget(current: int, ceiling: int) -> int:
     """The output budget for the retry of a cut-off answer: doubled up to the ceiling, never less."""
-    ceiling = ANTHROPIC_MAX_OUTPUT_TOKENS if backend == "anthropic" else MAX_OUTPUT_TOKENS_CEILING
     return max(current, min(current * 2, ceiling))
+
+
+@st.cache_resource(show_spinner=False)
+def _claude_output_limits() -> dict[str, int]:
+    """The output cap each Claude model reports (Models API), asked once per model."""
+    return {}
+
+
+def claude_output_limit(client, model: str) -> int | None:
+    """The largest max_tokens `model` accepts (128,000 for Opus 5.5, 64,000 for Haiku 4.5), or None if unknown."""
+    limits = _claude_output_limits()
+    if model not in limits:
+        try:
+            limit = int(getattr(client.models.retrieve(model), "max_tokens", 0) or 0)
+        except Exception:  # noqa: BLE001 - no Models API (a proxy, an older SDK): not known
+            return None
+        if limit <= 0:
+            return None
+        limits[model] = limit
+    return limits[model]
+
+
+def _retry_ceiling(backend: str, client, model: str, current: int) -> int:
+    """How far a retry may raise the output budget: Claude up to the model's own cap
+    (unknown: no higher than now, so a retry is not refused), other servers to 32,000."""
+    if backend == "anthropic":
+        return min(claude_output_limit(client, model) or current, ANTHROPIC_MAX_OUTPUT_TOKENS)
+    return MAX_OUTPUT_TOKENS_CEILING
 
 
 def _bump_temperature(temperature: float) -> float:
@@ -2785,18 +2825,26 @@ def _bump_temperature(temperature: float) -> float:
     return round(min((temperature if temperature > 0 else 0.0) + 0.2, 1.0), 2)
 
 
-def _candidate_size(parsed) -> int:
-    """How much a parsed, possibly cut-off answer holds: its filled values at every depth.
+def _filled_values(value) -> int:
+    """The filled values in `value`, at every depth. A list counts each different element
+    once, so the repeats of a model looping in a list add nothing."""
+    if isinstance(value, dict):
+        return sum(_filled_values(item) for item in value.values())
+    if isinstance(value, list):
+        distinct = {json.dumps(item, sort_keys=True, ensure_ascii=False, default=str): item for item in value}
+        return sum(_filled_values(item) for item in distinct.values())
+    return 0 if value is None or value == "" else 1
 
-    Used to keep the fullest of several cut-off answers. Counting only the top-level
-    keys made two answers cut inside the same long list (the results of a paper) look
-    equal, and the later, shorter one was kept.
+
+def _candidate_size(parsed) -> tuple[int, int]:
+    """How far a parsed, cut-off answer got, to keep the best of several.
+
+    First its top-level fields: they come in schema order, so more of them is further
+    through the schema, and an answer stuck in a loop does not get there. Then its
+    filled values (_filled_values): of two answers cut inside the same long list (the
+    results of a paper), the one that got further down the list.
     """
-    if isinstance(parsed, dict):
-        return sum(_candidate_size(value) for value in parsed.values())
-    if isinstance(parsed, list):
-        return sum(_candidate_size(value) for value in parsed)
-    return 0 if parsed is None or parsed == "" else 1
+    return (len(parsed) if isinstance(parsed, (dict, list)) else 0), _filled_values(parsed)
 
 
 def _normalize_for_grounding(text: str) -> str:
@@ -2976,7 +3024,9 @@ The document is the attached PDF file. Read every page of it, including the tabl
             last_error = "the model returned an empty response"
             attempt_temp = _bump_temperature(attempt_temp)
             if finish_reason == "length":
-                attempt_max_tokens = _next_output_budget(attempt_max_tokens, backend)
+                attempt_max_tokens = _next_output_budget(
+                    attempt_max_tokens, _retry_ceiling(backend, _client, model, attempt_max_tokens)
+                )
             continue
 
         try:
@@ -2985,7 +3035,9 @@ The document is the attached PDF file. Read every page of it, including the tabl
             last_error = f"could not parse JSON from the response: {exc}"
             attempt_temp = _bump_temperature(attempt_temp)
             if finish_reason == "length":
-                attempt_max_tokens = _next_output_budget(attempt_max_tokens, backend)
+                attempt_max_tokens = _next_output_budget(
+                    attempt_max_tokens, _retry_ceiling(backend, _client, model, attempt_max_tokens)
+                )
             continue
 
         validation_errors = validate_instance(parsed, schema)
@@ -2999,7 +3051,9 @@ The document is the attached PDF file. Read every page of it, including the tabl
         if best is None or _candidate_size(parsed) > _candidate_size(best[1]):
             best = (content, parsed, validation_errors, truncated)
         last_error = "output was truncated at the token cap"
-        attempt_max_tokens = _next_output_budget(attempt_max_tokens, backend)
+        attempt_max_tokens = _next_output_budget(
+            attempt_max_tokens, _retry_ceiling(backend, _client, model, attempt_max_tokens)
+        )
         attempt_temp = _bump_temperature(attempt_temp)
 
     if best is None:
@@ -3201,8 +3255,10 @@ _ENGLISH_MONTHS = {
     "may": 5, "jun": 6, "june": 6, "jul": 7, "july": 7, "aug": 8, "august": 8, "sep": 9, "sept": 9,
     "september": 9, "oct": 10, "october": 10, "nov": 11, "november": 11, "dec": 12, "december": 12,
 }
-# Day and month in either order (05.03.2024, 3/25/24); see numeric_date_order.
-_NUMERIC_DATE = re.compile(r"(?<![\d.])(\d{1,2})[./-](\d{1,2})[./-](\d{4}|\d{2})(?![\d])")
+# Day, month and year as numbers (05.03.2024, 3/25/24). A dotted date is read day first,
+# as dates are written with dots in the registries' documents; a slashed or dashed one
+# follows the document's own order (numeric_date_order).
+_NUMERIC_DATE = re.compile(r"(?<![\d.])(\d{1,2})([./-])(\d{1,2})[./-](\d{4}|\d{2})(?![\d])")
 _DATE_PATTERNS = (
     ("ymd", re.compile(r"(?<![\d.])(\d{4})-(\d{1,2})-(\d{1,2})(?![\d])")),
     ("numeric", _NUMERIC_DATE),
@@ -3219,20 +3275,31 @@ _DATE_PATTERNS = (
 
 
 def numeric_date_order(text: str) -> str:
-    """Whether `text` writes numeric dates day first ("dmy") or month first ("mdy").
+    """Whether `text` writes its slashed and dashed dates day first ("dmy") or month first ("mdy").
 
-    Decided by the dates that can be read only one way: 25.03.2024 is day first,
-    03/25/2024 month first. Without such a date the text counts as day first, the
-    order of the registries' documents, so 03/05/2024 on its own is 3 May.
+    Decided by those that can be read only one way: 25/03/2024 is day first,
+    03/25/2024 month first. Dotted dates take no part: they are read day first anyway,
+    so one US-style date in a Ukrainian report does not change how 05.03.2024 is read.
+    Without such a date the text counts as day first, the order of the registries'
+    documents, so 03/05/2024 on its own is 3 May.
     """
     day_first = month_first = 0
     for match in _NUMERIC_DATE.finditer(text or ""):
-        first, second = int(match.group(1)), int(match.group(2))
+        if match.group(2) == ".":
+            continue
+        first, second = int(match.group(1)), int(match.group(3))
         if first > 12 >= second >= 1:
             day_first += 1
         elif second > 12 >= first >= 1:
             month_first += 1
     return "mdy" if month_first > day_first else "dmy"
+
+
+def _full_year(year: int) -> int:
+    """A two-digit year as a four-digit one: up to next year in this century, the rest in the last."""
+    if year >= 100:
+        return year
+    return year + (2000 if year <= time.localtime().tm_year % 100 + 1 else 1900)
 
 
 def dates_in_order(text: str, order: str | None = None) -> list[str]:
@@ -3241,32 +3308,30 @@ def dates_in_order(text: str, order: str | None = None) -> list[str]:
     Reads ISO dates, numeric dates (05.03.2024, 5/3/24), Roman-numeral months
     (12.III.2024), a day with a month name in the languages listed above (5 March 2024,
     5 березня 2024) and an English month name first (March 5, 2024). A numeric date
-    that can be read only one way (25.03.2024, 03/25/2024) is read that way; one that
-    reads both ways (03/05/2024) follows `order`, by default the text's own
-    (numeric_date_order).
+    that can be read only one way (25.03.2024, 03/25/2024) is read that way. One that
+    reads both ways is read day first when written with dots (05.03.2024), and with
+    slashes or dashes (03/05/2024) follows `order`: give the whole document's order
+    when reading a part of it; by default it is the text's own (numeric_date_order).
     """
     text = text or ""
     order = order or numeric_date_order(text)
     found: list[tuple[int, str]] = []
     for kind, pattern in _DATE_PATTERNS:
         for match in pattern.finditer(text):
-            a, b, c = match.groups()
-            if kind == "ymd":
-                year, month, day = int(a), int(b), int(c)
-            elif kind == "name_first":
-                month, day, year = _ENGLISH_MONTHS.get(a.lower(), 0), int(b), int(c)
+            if kind == "numeric":
+                first_text, separator, second_text, year_text = match.groups()
+                first, second, year = int(first_text), int(second_text), _full_year(int(year_text))
+                month_first = second > 12 or (separator != "." and first <= 12 and order == "mdy")
+                day, month = (second, first) if month_first else (first, second)
             else:
-                day, year = int(a), int(c)
-                if kind == "numeric":
-                    first, second = day, int(b)
-                    month_first = second > 12 or (first <= 12 and order == "mdy")
-                    day, month = (second, first) if month_first else (first, second)
-                elif kind == "roman":
-                    month = _ROMAN_MONTHS.get(b, 0)
+                a, b, c = match.groups()
+                if kind == "ymd":
+                    year, month, day = int(a), int(b), int(c)
+                elif kind == "name_first":
+                    month, day, year = _ENGLISH_MONTHS.get(a.lower(), 0), int(b), int(c)
                 else:
-                    month = _MONTH_BY_PREFIX.get(b[:3].lower(), 0)
-                if year < 100:
-                    year += 2000 if year <= time.localtime().tm_year % 100 + 1 else 1900
+                    day, year = int(a), _full_year(int(c))
+                    month = _ROMAN_MONTHS.get(b, 0) if kind == "roman" else _MONTH_BY_PREFIX.get(b[:3].lower(), 0)
             iso = f"{year:04d}-{month:02d}-{day:02d}"
             if _is_iso_date(iso):
                 found.append((match.start(), iso))
@@ -3303,15 +3368,17 @@ def split_long_text(text: str, max_chars: int = LONG_DOC_CHUNK_CHARS) -> list[tu
     return chunks
 
 
-def check_event_dates(events: list[dict], source_text: str) -> None:
+def check_event_dates(events: list[dict], source_text: str, order: str | None = None) -> None:
     """Check each event's dates against the text it came from, in place.
 
     A date that is not written in the text is replaced by the one read from the
     event's own `date_as_written` when that is unambiguous; otherwise the event is
     marked `date_verified: False`. Partial dates (a month or a year) are left alone.
+    `order` is the whole document's date order (numeric_date_order) when
+    `source_text` is a part of it; by default the part's own.
     """
-    # The quoted dates are read in the order the source text writes its dates.
-    order = numeric_date_order(source_text)
+    # The text and the quoted dates are read in the order the document writes its dates.
+    order = order or numeric_date_order(source_text)
     written = set(dates_in_order(source_text, order))
     if not written:
         return  # no date format this parser reads: nothing to check against
@@ -3409,6 +3476,9 @@ def build_timeline(
     schema = schema_for_model(load_json(TIMELINE_SCHEMA_FILE))
     instructions = load_text(TIMELINE_INSTRUCTIONS_FILE)
     chunks = split_long_text(prepared_report.report_text)
+    # Decided once for the whole document: a part with only ambiguous dates would
+    # otherwise read them day first even in a US record.
+    date_order = numeric_date_order(prepared_report.report_text)
     events: list[dict] = []
     notes: list[str] = []
     for number, (label, chunk) in enumerate(chunks, start=1):
@@ -3439,7 +3509,7 @@ def build_timeline(
             for event in (outcome.parsed_json or {}).get("timeline") or []
             if isinstance(event, dict)
         ]
-        check_event_dates(found, chunk)
+        check_event_dates(found, chunk, date_order)
         if outcome.status_label == "truncated":
             notes.append(f"Timeline: the answer for {label} was cut off; events may be missing.")
         events.extend(found)
@@ -4357,6 +4427,8 @@ def _on_schema_preset_change() -> None:
         else:
             notes.append(f"your edited instructions were kept (this preset's own are '{preset.instructions}')")
     for key, value in preset.settings.items():
+        if key == "pdf_input_mode" and value == DEFAULT_PDF_MODE:
+            value = "force_surya" if SURYA_AVAILABLE else "auto_ocr_fallback"  # as the sidebar's default
         if st.session_state.get(key) != value:
             st.session_state[key] = value
             shown = "on" if value is True else "off" if value is False else SETTING_VALUE_LABELS.get(value, value)
@@ -4510,9 +4582,11 @@ with report_col:
         "Save OCR text as reusable JSON",
         key="save_ocr_reusable",
         help=(
-            "After a PDF is OCR'd, save its text to the ocr_cache/ folder as a JSON file "
-            "(and offer a ZIP download). Reuse it later via the uploader below to skip OCR "
-            "entirely — OCR is the slow step, and its text never changes with the schema."
+            "After a PDF is OCR'd (or transcribed by a vision model), save its text to the "
+            "ocr_cache/ folder as a JSON file (and offer a ZIP download). A PDF read from its "
+            "own text is not saved. A later run reuses the OCR text by itself (next option), or "
+            "upload a saved file below to skip OCR entirely — OCR is the slow step, and its text "
+            "never changes with the schema."
         ),
     )
     reuse_saved_ocr = st.checkbox(
@@ -4696,8 +4770,6 @@ if run_extraction:
                 report_name=uploaded_pdf.name, pdf_bytes=pdf_bytes, method=ocr_method, settings=reusable_settings
             )
             if saved is not None:
-                if index in pdf_file_notes:
-                    saved = replace(saved, preparation_warnings=[*saved.preparation_warnings, pdf_file_notes[index]])
                 prepared_pdfs[index] = saved
 
     def prepare_upload(index: int, surya_result=None) -> None:
@@ -4736,15 +4808,16 @@ if run_extraction:
                 preparation_warnings=[],
                 pdf_bytes=pdf_bytes,
             )
-        elif index in pdf_file_notes:
-            prepared_pdf = replace(
-                prepared_pdf,
-                preparation_warnings=[*prepared_pdf.preparation_warnings, pdf_file_notes[index]],
-            )
         prepared_pdfs[index] = prepared_pdf
         # Save the OCR text so a future run can skip Surya (Option B) — right away,
-        # so an interrupted batch keeps the OCR it already did.
-        if save_ocr_reusable and not as_file and prepared_pdf.report_text.strip():
+        # so an interrupted batch keeps the OCR it already did. A PDF read from its own
+        # text was not OCR'd: nothing to save (and no patient text kept for nothing).
+        if (
+            save_ocr_reusable
+            and not as_file
+            and prepared_pdf.report_text.strip()
+            and prepared_pdf.text_extraction_method != "pdf-native"
+        ):
             settings = ocr_settings_for(prepared_pdf.text_extraction_method, ocr_languages)
             ocr_saveable.append((prepared_pdf, pdf_bytes, settings))
             save_ocr_json(prepared_pdf, pdf_bytes, settings)
@@ -4784,7 +4857,18 @@ if run_extraction:
     for index in range(len(pdf_uploads)):
         if index not in prepared_pdfs:
             prepare_upload(index)
-    prepared_reports.extend(prepared_pdfs[index] for index in range(len(pdf_uploads)))
+    def with_run_notes(index: int) -> PreparedReport:
+        """The prepared PDF with this run's note on why it did not go to Claude as a file.
+
+        Added here, not before saving, so a saved OCR record never carries a note of the
+        run that made it.
+        """
+        report = prepared_pdfs[index]
+        if index in pdf_file_notes and report.report_text.strip():
+            report = replace(report, preparation_warnings=[*report.preparation_warnings, pdf_file_notes[index]])
+        return report
+
+    prepared_reports.extend(with_run_notes(index) for index in range(len(pdf_uploads)))
     # Persist the saved-OCR artifacts so their download buttons survive the reruns that
     # download clicks trigger (mirrors how results are stored in session_state below).
     if save_ocr_reusable and ocr_saveable:
@@ -4888,10 +4972,11 @@ if run_extraction:
         if not prepared_report.report_text.strip() and prepared_report.pdf_bytes is None:
             outcomes[position] = skipped_result(prepared_report, failed=True, label="failed")
 
-    # The pre-screen runs over every document before the first extraction. A local
-    # server (LM Studio, llama.cpp) keeps only the last prompt it read, so a screen
-    # between two extractions made each extraction read the instructions and the
-    # schema again.
+    # The pre-screen runs over every document before the first extraction, so the
+    # extractions follow one another. A server that keeps only the last prompt it read
+    # (llama.cpp with one slot) then reads the instructions and the schema once; LM
+    # Studio's MLX engine keeps them anyway (measured 2026-11-25: an extraction right
+    # after a screen read them in 0.4 s, against 3.9 s the first time).
     if prescreen_skip:
         to_screen = [
             position for position, report in enumerate(expanded_reports)
@@ -4964,8 +5049,9 @@ if run_extraction:
 if st.session_state.get("last_ocr_saved"):
     _saved = st.session_state["last_ocr_saved"]
     st.caption(
-        f"Saved {_saved['count']} OCR record(s) to `ocr_cache/`. A later run reuses them by itself "
-        "(\"Reuse saved OCR text automatically\"), or re-upload them in 'Reuse saved OCR (.json)'."
+        f"Saved {_saved['count']} OCR record(s) to `ocr_cache/`. A later run with the same OCR settings "
+        "reuses the Surya, Apple Vision and Tesseract texts by itself (\"Reuse saved OCR text "
+        "automatically\"); any of them can also be re-uploaded in 'Reuse saved OCR (.json)'."
     )
     _cols = st.columns(2)
     # "ignore": a download does not rerun the app.
@@ -4989,8 +5075,10 @@ if st.session_state.get("last_run"):
     if not _last_run.get("complete", True):
         st.warning(
             f"The last run did not finish: {len(_last_run['results'])} of {_last_run.get('expected', '?')} "
-            "reports were done, and those are shown below. Run it again to do the rest; the reports "
-            "already done come back from the cache at once."
+            "reports were done, and those are shown below. Run it again to do the rest: while the app "
+            "keeps running, a report whose text comes out the same is not sent to the model again. "
+            "The PDFs are prepared again, though: OCR runs again unless its text was saved, and the "
+            "vision modes transcribe every page again."
         )
     _cache = _last_run.get("claude_cache") or {}
     _cache_total = sum(_cache.values())

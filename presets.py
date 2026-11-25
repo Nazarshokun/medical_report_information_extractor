@@ -2,8 +2,9 @@
 
 One list for every page. The extractor (app.py) shows the labels in its "Schema preset"
 dropdown and, when a preset is picked, selects the instructions that belong to it and
-sets the options listed in `settings` (every other option keeps its value). The Schema
-builder never saves over these files.
+sets the five options in `settings` (pre-screen, splitting, long documents, the
+analysis step and the PDF mode; the other sidebar options keep their values). The
+Schema builder never saves over these files.
 
 `settings` keys are the sidebar widgets' keys. `document` is what the extraction prompt
 calls the text; the pathology presets keep "pathology report", the wording their results
@@ -15,12 +16,22 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 DEFAULT_INSTRUCTIONS = "(default)"  # config/instructions.txt
+# Stands for the app's default PDF mode (Surya OCR when it is installed); app.py resolves it.
+DEFAULT_PDF_MODE = "default"
 
-# Immunohistochemistry reports: the app's defaults.
-_IHC = {"prescreen_skip": True, "split_multi_report_files": True, "long_doc_mode": True, "reason_first": False}
+# Every preset sets all five options, so what a preset gives does not depend on the
+# preset picked before it (a paper preset's "Native text only" must not stay on for
+# the next one). These are the app's defaults, right for immunohistochemistry reports.
+_IHC = {
+    "prescreen_skip": True,
+    "split_multi_report_files": True,
+    "long_doc_mode": True,
+    "reason_first": False,
+    "pdf_input_mode": DEFAULT_PDF_MODE,
+}
 # One clinical document or record that must stay whole. The pre-screen only lets
 # immunohistochemistry reports through, so it is off for everything else.
-_WHOLE = {"prescreen_skip": False, "split_multi_report_files": False}
+_WHOLE = {**_IHC, "prescreen_skip": False, "split_multi_report_files": False}
 # A published paper: whole, in one call, from its own text.
 _PAPER = {**_WHOLE, "long_doc_mode": False, "reason_first": False, "pdf_input_mode": "native"}
 
@@ -32,7 +43,11 @@ SETTING_LABELS = {
     "reason_first": "Analyse before filling the fields",
     "pdf_input_mode": "PDF text preparation",
 }
-SETTING_VALUE_LABELS = {"native": "Native text only"}
+SETTING_VALUE_LABELS = {
+    "native": "Native text only",
+    "force_surya": "Force Surya OCR",
+    "auto_ocr_fallback": "Auto: native text, OCR if short or low quality",
+}
 
 
 @dataclass(frozen=True)
@@ -51,11 +66,11 @@ PRESETS: dict[str, Preset] = {
     "ebv_new_v2.json": Preset("EBV status — report type, EBV result, diagnosis", instructions="ebv_new_v2", settings=_IHC),
     "schema_discharge.json": Preset(
         "Discharge summary — registry registration fields",
-        instructions="discharge_summary", document="discharge summary", settings={"prescreen_skip": False},
+        instructions="discharge_summary", document="discharge summary", settings={**_IHC, "prescreen_skip": False},
     ),
     "schema_timeline.json": Preset(
         "Clinical timeline — dated events from discharge / lab / CT / PET-CT / pathology",
-        instructions="clinical_timeline", document="clinical document", settings={"prescreen_skip": False},
+        instructions="clinical_timeline", document="clinical document", settings={**_IHC, "prescreen_skip": False},
     ),
     "schema_lupia.json": Preset(
         "LUPIAE study — REDCap variables, importable",
