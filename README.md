@@ -193,6 +193,9 @@ This app assumes you already have de-identified reports, whether as plaintext fi
   the analysis are shown with the result and saved in the results ZIP as
   `<file>.source.txt`. **Analyse before filling the fields** applies the same
   two calls to short documents.
+- `scripts/check_*.py`: headless checks of the app with fake model clients (no
+  model, network or OCR, and `ocr_cache/` untouched); run one with
+  `.venv-surya/bin/python -B scripts/<name>.py`
 - `CITATION.cff` and `.zenodo.json`: citation metadata
 
 ## Run
