@@ -28,16 +28,28 @@ from openai import BadRequestError, OpenAI, UnprocessableEntityError
 # (a class defined in the re-executed main script fails under the multipage app).
 from extraction_types import ExtractionOutcome
 from page_state import keep_widget_state
+from presets import (
+    DEFAULT_DOCUMENT,
+    DEFAULT_INSTRUCTIONS,
+    PRESETS,
+    SETTING_LABELS,
+    SETTING_VALUE_LABELS,
+    document_kind,
+)
 
 try:
     # Optional: only needed for the Anthropic (Claude) backend. The app still
     # runs for OpenAI-compatible and local providers when this is missing.
     from anthropic import Anthropic
+    from anthropic import BadRequestError as AnthropicBadRequestError
 
     ANTHROPIC_AVAILABLE = True
 except ImportError:  # pragma: no cover - depends on local environment
     Anthropic = None
     ANTHROPIC_AVAILABLE = False
+
+    class AnthropicBadRequestError(Exception):
+        """Stands in for anthropic.BadRequestError when the SDK is missing."""
 
 try:
     # Optional: Apple Vision on-device OCR (macOS only). Pulls Pillow + pyobjc.
@@ -122,7 +134,8 @@ PROVIDER_PRESETS: dict[str, dict] = {
     "Anthropic (Claude)": {
         "backend": "anthropic",
         "base_url": "",
-        "default_model": "claude-opus-4-8",
+        # Thinks before answering (it cannot be turned off on this model); see claude_final_message.
+        "default_model": "claude-opus-5-5",
         "needs_key": True,
     },
     "Local — Ollama": {
@@ -792,12 +805,105 @@ def build_results_zip(
 # the saved text straight to the LLM. The JSON keeps metadata (source file, content hash,
 # engine, page/char counts) so a reloaded file proves which PDF it came from.
 OCR_CACHE_DIR = Path(__file__).resolve().parent / "ocr_cache"
+# Version 2 records also hold the OCR settings that made the text ("ocr_settings"), so
+# a run reuses a saved text by itself only when the PDF and the settings match.
+OCR_RECORD_VERSION = 2
 
 
-def build_ocr_json(prepared: "PreparedReport", pdf_bytes: bytes) -> dict:
+def _package_version(name: str) -> str | None:
+    try:
+        from importlib.metadata import version
+
+        return version(name)
+    except Exception:  # noqa: BLE001 - not installed
+        return None
+
+
+def ocr_settings_for(method: str, ocr_languages: str) -> dict | None:
+    """What decides the text an OCR method makes of a PDF; None for a method whose text is not reused.
+
+    A saved text is reused only for the same PDF read with the same settings, so a new
+    Surya version, another DPI or other OCR languages read the file again.
+    """
+    if method == "pdf-surya":
+        return {"engine": "surya", "version": _package_version("surya-ocr"), "dpi": _surya_render_dpi(), "max_pages": SURYA_MAX_PAGES}
+    if method == "pdf-applevision":
+        return {"engine": "applevision", "languages": (ocr_languages or "").strip(), "dpi": VISION_RENDER_DPI, "max_pages": APPLEVISION_MAX_PAGES}
+    if method in ("pdf-ocr-forced", "pdf-ocr-auto"):
+        return {"engine": "ocrmypdf", "languages": (ocr_languages or "").strip()}
+    return None
+
+
+# The OCR method each PDF text preparation mode runs when it OCRs a file. Native text is
+# fast and a vision model's text depends on the model, so neither is reused.
+OCR_METHOD_OF_MODE = {
+    "force_surya": "pdf-surya",
+    "auto_surya_fallback": "pdf-surya",
+    "force_applevision": "pdf-applevision",
+    "auto_applevision_fallback": "pdf-applevision",
+    "force_ocr": "pdf-ocr-forced",
+    "auto_ocr_fallback": "pdf-ocr-auto",
+}
+
+
+def _surya_installed_at() -> float | None:
+    """When the installed surya-ocr was installed (the time of its RECORD file), or None."""
+    try:
+        from importlib.metadata import distribution
+
+        record = next(path for path in distribution("surya-ocr").files or [] if path.name == "RECORD")
+        return Path(record.locate()).stat().st_mtime
+    except Exception:  # noqa: BLE001 - not installed
+        return None
+
+
+def _saved_ocr_records(sha256: str):
+    """(path, record) for every saved OCR record of the PDF with this SHA-256."""
+    if not OCR_CACHE_DIR.is_dir():
+        return
+    for path in sorted(OCR_CACHE_DIR.glob(f"*__{sha256[:8]}*.json")):
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except Exception:  # noqa: BLE001 - unreadable: skipped
+            continue
+        if isinstance(payload, dict) and payload.get("sha256") == sha256:
+            yield path, payload
+
+
+def _record_matches(payload: dict, method: str, settings: dict) -> bool:
+    if payload.get("engine") != method or not str(payload.get("text") or "").strip():
+        return False
+    if "ocr_settings" in payload:
+        return payload["ocr_settings"] == settings
+    # A record saved before the settings were written down: only Surya text saved after
+    # the installed Surya was installed is taken (older ones may be Surya 2).
+    installed = _surya_installed_at() if method == "pdf-surya" else None
+    return installed is not None and float(payload.get("ts") or 0) >= installed
+
+
+def find_saved_ocr(*, report_name: str, pdf_bytes: bytes, method: str, settings: dict) -> PreparedReport | None:
+    """This PDF's text from ocr_cache/, as an earlier run OCR'd it with the same settings, or None."""
+    for path, payload in _saved_ocr_records(hashlib.sha256(pdf_bytes).hexdigest()):
+        if _record_matches(payload, method, settings):
+            warnings = [warning for warning in payload.get("warnings") or [] if isinstance(warning, str)]
+            return PreparedReport(
+                report_name=report_name,
+                source_file_name=report_name,
+                report_text=str(payload["text"]),
+                source_kind="pdf",
+                text_extraction_method=method,
+                preparation_warnings=[
+                    *warnings,
+                    f"The OCR text saved in ocr_cache/{path.name} was reused; the file was not OCR'd again.",
+                ],
+            )
+    return None
+
+
+def build_ocr_json(prepared: "PreparedReport", pdf_bytes: bytes, ocr_settings: dict | None = None) -> dict:
     """Self-describing OCR record: metadata + the text that goes to the model."""
-    return {
-        "schema_version": 1,
+    record = {
+        "schema_version": OCR_RECORD_VERSION,
         "source_file": prepared.source_file_name,
         "report_name": prepared.report_name,
         "sha256": hashlib.sha256(pdf_bytes).hexdigest(),
@@ -807,25 +913,39 @@ def build_ocr_json(prepared: "PreparedReport", pdf_bytes: bytes) -> dict:
         "warnings": prepared.preparation_warnings,
         "text": prepared.report_text or "",
     }
+    if ocr_settings is not None:
+        record["ocr_settings"] = ocr_settings
+    return record
 
 
-def save_ocr_json(prepared: "PreparedReport", pdf_bytes: bytes) -> Path | None:
+def save_ocr_json(prepared: "PreparedReport", pdf_bytes: bytes, ocr_settings: dict | None = None) -> Path | None:
     """Write one reusable OCR JSON to ocr_cache/. Best-effort; never raises.
 
-    Named <stem>__<hash8>.json so the same PDF overwrites its own record (idempotent)
-    and two different PDFs with the same name don't collide.
+    Named <stem>__<hash8>.json, so two different PDFs with the same name don't collide.
+    A record of the same PDF made the same way is written over whatever its name, so a
+    PDF uploaded under several names is kept once; one made another way (another
+    engine) is kept beside it.
     """
     if not (prepared.report_text or "").strip():
         return None
     try:
         OCR_CACHE_DIR.mkdir(exist_ok=True)
-        digest = hashlib.sha256(pdf_bytes).hexdigest()[:8]
-        stem = re.sub(r"[^A-Za-z0-9._-]+", "_", Path(prepared.report_name).stem) or "report"
-        path = OCR_CACHE_DIR / f"{stem}__{digest}.json"
-        path.write_text(
-            json.dumps(build_ocr_json(prepared, pdf_bytes), ensure_ascii=False, indent=2),
-            encoding="utf-8",
+        record = build_ocr_json(prepared, pdf_bytes, ocr_settings)
+        existing = list(_saved_ocr_records(record["sha256"]))
+        path = next(
+            (
+                found
+                for found, payload in existing
+                if payload.get("engine") == record["engine"] and payload.get("ocr_settings") == ocr_settings
+            ),
+            None,
         )
+        if path is None:
+            stem = re.sub(r"[^A-Za-z0-9._-]+", "_", Path(prepared.report_name).stem) or "report"
+            path = OCR_CACHE_DIR / f"{stem}__{record['sha256'][:8]}.json"
+            if any(found == path and payload.get("engine") != record["engine"] for found, payload in existing):
+                path = path.with_name(f"{path.stem}__{record['engine'].removeprefix('pdf-')}.json")
+        path.write_text(json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")
         return path
     except Exception:  # noqa: BLE001 - saving is a convenience, not a hard requirement
         return None
@@ -869,16 +989,16 @@ def build_texts_zip(reports: list["PreparedReport"]) -> bytes:
     return buffer.getvalue()
 
 
-def build_ocr_jsons_zip(pairs: list[tuple["PreparedReport", bytes]]) -> bytes:
+def build_ocr_jsons_zip(saved: list[tuple["PreparedReport", bytes, dict | None]]) -> bytes:
     """A ZIP of reusable OCR JSONs (one per PDF) for download, mirroring ocr_cache/."""
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, mode="w", compression=zipfile.ZIP_DEFLATED) as zf:
-        for prepared, pdf_bytes in pairs:
+        for prepared, pdf_bytes, ocr_settings in saved:
             stem = re.sub(r"[^A-Za-z0-9._-]+", "_", Path(prepared.report_name).stem) or "report"
             digest = hashlib.sha256(pdf_bytes).hexdigest()[:8]
             zf.writestr(
                 f"{stem}__{digest}.json",
-                json.dumps(build_ocr_json(prepared, pdf_bytes), ensure_ascii=False, indent=2),
+                json.dumps(build_ocr_json(prepared, pdf_bytes, ocr_settings), ensure_ascii=False, indent=2),
             )
     return buffer.getvalue()
 
@@ -1275,6 +1395,43 @@ def _claude_cached_text_blocks(user: str, cache_breaks: tuple[int, ...]) -> str 
     return blocks
 
 
+# Claude models whose safety classifiers may decline a request. They are asked for the
+# server-side fallback: a declined request is answered, in the same call, by a model
+# the server picks for that kind of decline. A text the decline cut off is continued by
+# that model, so the text blocks still join into one answer.
+CLAUDE_FALLBACK_MODELS = frozenset(
+    {"claude-fable-5-2", "claude-fable-5-1", "claude-opus-5-5", "claude-opus-5", "claude-sonnet-5-5"}
+)
+CLAUDE_FALLBACK_BETA = "server-side-fallback-2026-07-01"
+
+
+@st.cache_resource(show_spinner=False)
+def _claude_models_without_fallback() -> set[str]:
+    """Models whose requests the API refused with the fallback option; they are asked without it since."""
+    return set()
+
+
+def claude_final_message(client, **request):
+    """Send one request to Claude and return its final message.
+
+    Streamed: the SDK refuses an unstreamed request whose output cap could outlast its
+    10-minute timeout, and a long answer plus the model's thinking can need more.
+    """
+    model = request.get("model")
+    if model in CLAUDE_FALLBACK_MODELS and model not in _claude_models_without_fallback():
+        try:
+            with client.beta.messages.stream(
+                **request, betas=[CLAUDE_FALLBACK_BETA], extra_body={"fallbacks": "default"}
+            ) as stream:
+                return stream.get_final_message()
+        except AnthropicBadRequestError as exc:
+            if "fallback" not in str(exc).lower():
+                raise
+            _claude_models_without_fallback().add(model)
+    with client.messages.stream(**request) as stream:
+        return stream.get_final_message()
+
+
 # Input tokens of this app process's Claude calls: read from the cache, written to
 # it, and sent uncached (each call's `usage`), to check that caching works.
 CLAUDE_CACHE_TOTALS = {"cache_read_input_tokens": 0, "cache_creation_input_tokens": 0, "input_tokens": 0}
@@ -1364,16 +1521,13 @@ def run_chat_json(
                 },
                 {"type": "text", "text": user},
             ]
-        # Streamed: the SDK refuses an unstreamed request whose output cap could
-        # outlast its 10-minute timeout (about 21,000 tokens), and a long answer
-        # plus the model's thinking can need more than that.
-        with client.messages.stream(
+        message = claude_final_message(
+            client,
             model=model,
             max_tokens=max_tokens,
             system=system_param,
             messages=[{"role": "user", "content": content}],
-        ) as stream:
-            message = stream.get_final_message()
+        )
         _record_claude_cache(getattr(message, "usage", None))
         stop_reason = getattr(message, "stop_reason", None)
         if stop_reason == "refusal":
@@ -1481,8 +1635,8 @@ def run_vision_transcription(
     encoded = base64.b64encode(image_png).decode("ascii")
     user_text = "Transcribe this report page."
     if backend == "anthropic":
-        # Streamed for the same reason as the extraction call.
-        with client.messages.stream(
+        message = claude_final_message(
+            client,
             model=model,
             max_tokens=max_tokens,
             system=TRANSCRIBE_SYSTEM,
@@ -1502,8 +1656,7 @@ def run_vision_transcription(
                     ],
                 }
             ],
-        ) as stream:
-            message = stream.get_final_message()
+        )
         return "".join(
             block.text
             for block in message.content
@@ -1575,9 +1728,11 @@ def triage_document(
         user=user,
         json_mode="off",
         temperature=temperature,
-        max_tokens=8,
-        # One word is wanted. A reasoning model would spend the eight tokens
-        # thinking and answer nothing, so every document would pass the screen.
+        # One word is wanted. A reasoning model would spend eight tokens thinking and
+        # answer nothing, so every document would pass the screen: local servers are
+        # asked not to think, and Claude (whose newest models always think, which
+        # counts against the cap) gets room for it.
+        max_tokens=1024 if backend == "anthropic" else 8,
         reasoning_effort="none",
     )
     label = raw.strip().lower()
@@ -1587,6 +1742,16 @@ def triage_document(
         return "not_report"
     # Default to processing the document so a real report is never silently dropped.
     return "pathology"
+
+
+@st.cache_data(show_spinner=False)
+def cached_triage_label(
+    *, _client, backend: str, base_url: str, model: str, report_text: str, temperature: float
+) -> str:
+    """triage_document, cached: a rerun of the same batch does not screen it again."""
+    return triage_document(
+        backend=backend, client=_client, model=model, report_text=report_text, temperature=temperature
+    )
 
 
 @st.cache_data(show_spinner=False)
@@ -2075,10 +2240,12 @@ def pdf_needs_ocr(pdf_bytes: bytes, native_text_min_chars: int) -> bool:
 
 
 # "Send the PDF itself to Claude": what one request can carry. Anthropic's PDF guide
-# gives 32 MB for the whole request and 100 pages (600 only when the request runs with
-# a 1M-token context window), and takes standard PDFs without a password. Base64 adds
-# a third to the file, so 22 MB of PDF leaves room for the prompt.
-CLAUDE_PDF_MAX_PAGES = 100
+# gives 32 MB for the whole request and 600 pages for models with a 1M-token context
+# window (every current one; 100 for a 200k model such as Haiku 4.5, which rejects a
+# longer file: it then goes as text), and takes standard PDFs without a password.
+# Base64 adds a third to the file, so 22 MB of PDF leaves room for the prompt. A long
+# PDF can still be more than the context holds; the model rejects it and its text goes.
+CLAUDE_PDF_MAX_PAGES = 600
 CLAUDE_PDF_MAX_BYTES = 22 * 1024 * 1024
 
 
@@ -2448,128 +2615,169 @@ def build_segment_report_name(source_file_name: str, index: int, total: int) -> 
     return f"{stem}__report_{index}{suffix}"
 
 
+# The splitter asks only where each report starts, as line numbers, and cuts the text
+# itself. It used to ask the model to copy every report out whole: as many output
+# tokens as the file has (about 30-60 s a file on a local model), even for a file with
+# one report, and a copy could drop or change text.
+SPLIT_SYSTEM = (
+    "You find where one report ends and the next begins in a file that may hold several "
+    "reports. Return JSON only."
+)
+SPLIT_SCHEMA = {
+    "type": "object",
+    "properties": {"report_starts": {"type": "array", "items": {"type": "integer"}}},
+    "required": ["report_starts"],
+    "additionalProperties": False,
+}
+_PAGE_LINE = re.compile(r"\[Page \d+\]")
+
+
+def split_prompt(source_file_name: str, lines: list[str]) -> str:
+    numbered = "\n".join(f"{number}| {line}" for number, line in enumerate(lines, start=1))
+    return f"""
+This file may hold one report or several separate reports one after another, for example two pathology reports of different samples or dates. Every line of the file is shown below after its number.
+
+Return exactly one JSON object: {{"report_starts": [...]}}, the number of the first line of every report, in order. The first report starts at line 1. A file with one report gives {{"report_starts": [1]}}.
+
+Rules:
+- A new report starts where a new, complete report begins (its own heading, patient or sample details and conclusion), not at a new section, page or table of the same report.
+- Give only line numbers; do not copy any text.
+
+Source filename:
+{source_file_name}
+
+File (line number| text):
+{numbered}
+""".strip()
+
+
+@st.cache_data(show_spinner=False)
+def cached_report_starts(
+    *,
+    _client,
+    backend: str,
+    base_url: str,
+    model: str,
+    report_text: str,
+    source_file_name: str,
+    json_mode: str,
+    temperature: float,
+) -> list[int]:
+    """The 1-based line numbers where the reports in `report_text` start, the first being 1.
+
+    Cached, so a rerun of the same file neither asks again nor gets other parts, which
+    would also miss the extraction cache.
+    """
+    lines = report_text.splitlines()
+    content, _finish = run_chat_json(
+        backend=backend,
+        client=_client,
+        model=model,
+        system=SPLIT_SYSTEM,
+        user=split_prompt(source_file_name, lines),
+        json_mode=json_mode,
+        schema=SPLIT_SCHEMA,
+        temperature=temperature,
+        # A few numbers. Claude's thinking (always on for the newest models) counts here too.
+        max_tokens=2048 if backend == "anthropic" else 512,
+        reasoning_effort="none",
+    )
+    parsed = parse_json_response(content or "{}")
+    starts = parsed.get("report_starts") if isinstance(parsed, dict) else None
+    if not isinstance(starts, list):
+        raise ValueError("the answer has no report_starts list")
+    numbers = sorted({
+        int(value) for value in starts
+        if isinstance(value, (int, float)) and not isinstance(value, bool) and 1 <= int(value) <= len(lines)
+    })
+    if not numbers:
+        raise ValueError("no number in the answer is a line of the file")
+    numbers[0] = 1  # lines before the first named start belong to the first report
+    return numbers
+
+
+def cut_at_lines(lines: list[str], starts: list[int]) -> list[str]:
+    """The text cut at the given 1-based line numbers, each part exactly as in the file.
+
+    A part that begins inside a page gets that page's "[Page N]" line first, so the
+    model can still tell which page a value is on. Empty parts are dropped.
+    """
+    parts: list[str] = []
+    bounds = [*starts, len(lines) + 1]
+    for start, end in zip(bounds, bounds[1:]):
+        chunk = lines[start - 1 : end - 1]
+        first = next((line.strip() for line in chunk if line.strip()), "")
+        if not first:
+            continue
+        if not _PAGE_LINE.fullmatch(first):
+            page = next(
+                (line.strip() for line in reversed(lines[: start - 1]) if _PAGE_LINE.fullmatch(line.strip())), None
+            )
+            if page:
+                chunk = [page, *chunk]
+        parts.append("\n".join(chunk).strip())
+    return parts
+
+
 def split_prepared_report(
     *,
     backend: str,
     client,
+    base_url: str,
     model: str,
     prepared_report: PreparedReport,
     json_mode: str,
     temperature: float,
-    max_tokens: int,
 ) -> list[PreparedReport]:
     if not should_attempt_multi_report_split(prepared_report.report_text):
         return [prepared_report]
-
-    prompt = f"""
-Split this source document into distinct pathology reports if the file contains more than one report.
-
-Return exactly one JSON object with this shape:
-{{
-  "reports": [
-    {{
-      "label": "report_1",
-      "report_text": "exact text copied from the source for one report"
-    }}
-  ]
-}}
-
-Rules:
-- Keep the original order.
-- Copy the report text from the source as exactly as possible.
-- Do not translate, summarize, clean up, or normalize the text.
-- Do not invent report boundaries.
-- If the source contains only one report, return one item with the full original text.
-- Each `report_text` must be a self-contained report segment.
-
-Original source filename:
-{prepared_report.source_file_name}
-
-Source text:
-{prepared_report.report_text}
-""".strip()
-
+    lines = prepared_report.report_text.splitlines()
     try:
-        content, _finish = run_chat_json(
+        starts = cached_report_starts(
+            _client=client,
             backend=backend,
-            client=client,
+            base_url=base_url,
             model=model,
-            system=(
-                "You split source documents into distinct pathology reports. "
-                "Return JSON only."
-            ),
-            user=prompt,
-            # The splitter has its own {"reports": [...]} shape, not the
-            # extraction schema, so it never gets schema-constrained output;
-            # with schema=None, "json_schema" degrades to "json_object".
+            report_text=prepared_report.report_text,
+            source_file_name=prepared_report.source_file_name,
             json_mode=json_mode,
-            schema=None,
             temperature=temperature,
-            max_tokens=max_tokens,
         )
-        content = content or "{}"
-        parsed = parse_json_response(content)
-        candidate_reports = parsed.get("reports") if isinstance(parsed, dict) else None
-        if not isinstance(candidate_reports, list):
-            raise ValueError("Splitter response did not contain a `reports` list.")
-
-        segment_texts: list[str] = []
-        for item in candidate_reports:
-            if not isinstance(item, dict):
-                continue
-            segment_text = str(item.get("report_text") or "").strip()
-            if segment_text:
-                segment_texts.append(segment_text)
-
-        if not segment_texts:
-            raise ValueError("Splitter returned no non-empty report segments.")
-
-        original_length = max(len(prepared_report.report_text.strip()), 1)
-        combined_length = sum(len(segment_text) for segment_text in segment_texts)
-        if len(segment_texts) == 1 and combined_length < original_length * 0.5:
-            raise ValueError("Splitter returned a suspiciously short single segment.")
-        if len(segment_texts) > 1 and combined_length < original_length * 0.5:
-            raise ValueError("Splitter returned suspiciously short combined segments.")
-
-        if len(segment_texts) == 1:
-            return [prepared_report]
-
-        split_warning = f"Auto-split this file into {len(segment_texts)} report segments."
-        split_reports: list[PreparedReport] = []
-        for index, segment_text in enumerate(segment_texts, start=1):
-            split_reports.append(
-                PreparedReport(
-                    report_name=build_segment_report_name(
-                        prepared_report.source_file_name,
-                        index,
-                        len(segment_texts),
-                    ),
-                    source_file_name=prepared_report.source_file_name,
-                    report_text=segment_text,
-                    source_kind=prepared_report.source_kind,
-                    text_extraction_method=f"{prepared_report.text_extraction_method}+multi-report-split",
-                    preparation_warnings=[*prepared_report.preparation_warnings, split_warning],
-                )
-            )
-        return split_reports
     except Exception as exc:
         fallback_warning = (
             "Multi-report splitting was attempted but failed, so the full file was extracted as one report. "
             f"Reason: {exc}"
         )
-        return [
-            PreparedReport(
-                report_name=prepared_report.report_name,
-                source_file_name=prepared_report.source_file_name,
-                report_text=prepared_report.report_text,
-                source_kind=prepared_report.source_kind,
-                text_extraction_method=prepared_report.text_extraction_method,
-                preparation_warnings=[*prepared_report.preparation_warnings, fallback_warning],
-            )
-        ]
+        return [replace(prepared_report, preparation_warnings=[*prepared_report.preparation_warnings, fallback_warning])]
+
+    segment_texts = cut_at_lines(lines, starts)
+    if len(segment_texts) < 2:
+        return [prepared_report]
+    split_warning = f"Auto-split this file into {len(segment_texts)} report segments."
+    return [
+        PreparedReport(
+            report_name=build_segment_report_name(prepared_report.source_file_name, index, len(segment_texts)),
+            source_file_name=prepared_report.source_file_name,
+            report_text=segment_text,
+            source_kind=prepared_report.source_kind,
+            text_extraction_method=f"{prepared_report.text_extraction_method}+multi-report-split",
+            preparation_warnings=[*prepared_report.preparation_warnings, split_warning],
+        )
+        for index, segment_text in enumerate(segment_texts, start=1)
+    ]
 
 
+# A retry after a cut-off answer doubles the output budget up to this ceiling (for
+# OpenAI-compatible servers), but never gives it less than the user set.
 MAX_OUTPUT_TOKENS_CEILING = 32000
+# Claude's answers are streamed, so its budget may go up to what the current models allow.
+ANTHROPIC_MAX_OUTPUT_TOKENS = 128000
+
+
+def _next_output_budget(current: int, backend: str) -> int:
+    """The output budget for the retry of a cut-off answer: doubled up to the ceiling, never less."""
+    ceiling = ANTHROPIC_MAX_OUTPUT_TOKENS if backend == "anthropic" else MAX_OUTPUT_TOKENS_CEILING
+    return max(current, min(current * 2, ceiling))
 
 
 def _bump_temperature(temperature: float) -> float:
@@ -2577,11 +2785,18 @@ def _bump_temperature(temperature: float) -> float:
     return round(min((temperature if temperature > 0 else 0.0) + 0.2, 1.0), 2)
 
 
-def _candidate_size(parsed: dict | list) -> int:
-    """Field/element count of a parsed candidate, used to keep the fullest partial."""
-    if isinstance(parsed, (dict, list)):
-        return len(parsed)
-    return 0
+def _candidate_size(parsed) -> int:
+    """How much a parsed, possibly cut-off answer holds: its filled values at every depth.
+
+    Used to keep the fullest of several cut-off answers. Counting only the top-level
+    keys made two answers cut inside the same long list (the results of a paper) look
+    equal, and the later, shorter one was kept.
+    """
+    if isinstance(parsed, dict):
+        return sum(_candidate_size(value) for value in parsed.values())
+    if isinstance(parsed, list):
+        return sum(_candidate_size(value) for value in parsed)
+    return 0 if parsed is None or parsed == "" else 1
 
 
 def _normalize_for_grounding(text: str) -> str:
@@ -2643,19 +2858,23 @@ def _sort_timeline(parsed: dict | list) -> None:
     events.sort(key=sort_key)
 
 
-def extraction_prompt_head(schema: dict) -> str:
+def extraction_prompt_head(schema: dict, document: str = DEFAULT_DOCUMENT) -> str:
     """The start of every extraction prompt for one schema: the task and the schema.
 
     The same for every report of a run, so it is where the first cache break goes.
+    `document` is what the preset reads ("pathology report", "published paper", ...;
+    see presets.py).
     """
     return (
-        "Extract structured information from this pathology report.\n\n"
+        f"Extract structured information from this {document}.\n\n"
         "Return exactly one JSON object that follows this JSON Schema:\n"
         f"{json.dumps(schema, indent=2, ensure_ascii=False)}"
     )
 
 
-def extraction_prompt(schema: dict, source_file_name: str, report_name: str, report_text: str) -> str:
+def extraction_prompt(
+    schema: dict, source_file_name: str, report_name: str, report_text: str, document: str = DEFAULT_DOCUMENT
+) -> str:
     """The user message that asks for the fields of one report (text, not a PDF file).
 
     The schema comes before the text and the text comes last, so calls about the
@@ -2665,10 +2884,10 @@ def extraction_prompt(schema: dict, source_file_name: str, report_name: str, rep
     cache breaks (the end of extraction_prompt_head, the end of the text).
     """
     return (
-        f"{extraction_prompt_head(schema)}\n\n"
+        f"{extraction_prompt_head(schema, document)}\n\n"
         f"Report/source filename:\n{source_file_name}\n\n"
         f"Report segment label:\n{report_name}\n\n"
-        f"Pathology report text:\n{report_text}"
+        f"{document[:1].upper()}{document[1:]} text:\n{report_text}"
     ).strip()
 
 
@@ -2689,6 +2908,7 @@ def cached_extract_outcome(
     max_tokens: int,
     max_retries: int,
     pdf_bytes: bytes | None = None,
+    document: str = DEFAULT_DOCUMENT,
 ) -> ExtractionOutcome:
     """Extract one report, with retries, cached so reruns skip repeats.
 
@@ -2705,10 +2925,10 @@ def cached_extract_outcome(
     schema = json.loads(schema_json)
     cache_breaks: tuple[int, ...] = ()
     if pdf_bytes is None:
-        prompt = extraction_prompt(schema, source_file_name, report_name, report_text)
+        prompt = extraction_prompt(schema, source_file_name, report_name, report_text, document)
         # Claude caches the task + schema (shared by every report of the run) and,
         # after a long document's analysis step, the document (read by both steps).
-        head = len(extraction_prompt_head(schema))
+        head = len(extraction_prompt_head(schema, document))
         end_of_text = prompt.find(ANALYSIS_MARKER, head)
         cache_breaks = (head, end_of_text) if end_of_text > head else (head,)
     else:
@@ -2756,7 +2976,7 @@ The document is the attached PDF file. Read every page of it, including the tabl
             last_error = "the model returned an empty response"
             attempt_temp = _bump_temperature(attempt_temp)
             if finish_reason == "length":
-                attempt_max_tokens = min(attempt_max_tokens * 2, MAX_OUTPUT_TOKENS_CEILING)
+                attempt_max_tokens = _next_output_budget(attempt_max_tokens, backend)
             continue
 
         try:
@@ -2765,7 +2985,7 @@ The document is the attached PDF file. Read every page of it, including the tabl
             last_error = f"could not parse JSON from the response: {exc}"
             attempt_temp = _bump_temperature(attempt_temp)
             if finish_reason == "length":
-                attempt_max_tokens = min(attempt_max_tokens * 2, MAX_OUTPUT_TOKENS_CEILING)
+                attempt_max_tokens = _next_output_budget(attempt_max_tokens, backend)
             continue
 
         validation_errors = validate_instance(parsed, schema)
@@ -2774,11 +2994,12 @@ The document is the attached PDF file. Read every page of it, including the tabl
             best = (content, parsed, validation_errors, truncated)
             break
         # Parsed but cut off mid-output: keep the MOST COMPLETE partial seen so
-        # far, then (if retries remain) retry with a bigger budget + temp nudge.
-        if best is None or _candidate_size(parsed) >= _candidate_size(best[1]):
+        # far (an equal one does not replace it), then (if retries remain) retry
+        # with a bigger budget + temp nudge.
+        if best is None or _candidate_size(parsed) > _candidate_size(best[1]):
             best = (content, parsed, validation_errors, truncated)
         last_error = "output was truncated at the token cap"
-        attempt_max_tokens = min(attempt_max_tokens * 2, MAX_OUTPUT_TOKENS_CEILING)
+        attempt_max_tokens = _next_output_budget(attempt_max_tokens, backend)
         attempt_temp = _bump_temperature(attempt_temp)
 
     if best is None:
@@ -2836,6 +3057,7 @@ def extract_reports(
     temperature: float,
     max_tokens: int,
     max_retries: int = 0,
+    document: str = DEFAULT_DOCUMENT,
 ) -> list[ExtractionResult]:
     results: list[ExtractionResult] = []
     # Order-preserving schema string used as part of the per-report cache key.
@@ -2858,6 +3080,7 @@ def extract_reports(
             "temperature": temperature,
             "max_tokens": max_tokens,
             "max_retries": max_retries,
+            "document": document,
         }
         try:
             try:
@@ -2972,30 +3195,72 @@ _MONTH_PREFIXES = {
 }
 _MONTH_BY_PREFIX = {prefix: month for month, prefixes in _MONTH_PREFIXES.items() for prefix in prefixes.split()}
 _ROMAN_MONTHS = {"I": 1, "II": 2, "III": 3, "IV": 4, "V": 5, "VI": 6, "VII": 7, "VIII": 8, "IX": 9, "X": 10, "XI": 11, "XII": 12}
+# English month names, for dates written month first (March 5, 2024).
+_ENGLISH_MONTHS = {
+    "jan": 1, "january": 1, "feb": 2, "february": 2, "mar": 3, "march": 3, "apr": 4, "april": 4,
+    "may": 5, "jun": 6, "june": 6, "jul": 7, "july": 7, "aug": 8, "august": 8, "sep": 9, "sept": 9,
+    "september": 9, "oct": 10, "october": 10, "nov": 11, "november": 11, "dec": 12, "december": 12,
+}
+# Day and month in either order (05.03.2024, 3/25/24); see numeric_date_order.
+_NUMERIC_DATE = re.compile(r"(?<![\d.])(\d{1,2})[./-](\d{1,2})[./-](\d{4}|\d{2})(?![\d])")
 _DATE_PATTERNS = (
     ("ymd", re.compile(r"(?<![\d.])(\d{4})-(\d{1,2})-(\d{1,2})(?![\d])")),
-    ("dmy", re.compile(r"(?<![\d.])(\d{1,2})[./-](\d{1,2})[./-](\d{4}|\d{2})(?![\d])")),
+    ("numeric", _NUMERIC_DATE),
     ("roman", re.compile(r"(?<![\d.])(\d{1,2})[./ ]([IVX]{1,4})[./ ](\d{4}|\d{2})(?![\d])")),
-    ("name", re.compile(r"(?<![\d.])(\d{1,2})\.?\s+(?:de\s+|of\s+)?([^\W\d_]{3,12})\.?,?\s+(?:de\s+)?(\d{4})(?![\d])")),
+    # 5 March 2024, 5th of March 2024, 5 березня 2024, 5 de marzo de 2024
+    ("name", re.compile(r"(?<![\d.])(\d{1,2})(?:st|nd|rd|th)?\.?\s+(?:de\s+|of\s+)?([^\W\d_]{3,12})\.?,?\s+(?:de\s+)?(\d{4})(?![\d])")),
+    # March 5, 2024 and Mar 5th 2024: the month first, as in American English
+    ("name_first", re.compile(
+        r"(?<![^\W\d_])(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?"
+        r"|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})(?![\d])",
+        re.IGNORECASE,
+    )),
 )
 
 
-def dates_in_order(text: str) -> list[str]:
+def numeric_date_order(text: str) -> str:
+    """Whether `text` writes numeric dates day first ("dmy") or month first ("mdy").
+
+    Decided by the dates that can be read only one way: 25.03.2024 is day first,
+    03/25/2024 month first. Without such a date the text counts as day first, the
+    order of the registries' documents, so 03/05/2024 on its own is 3 May.
+    """
+    day_first = month_first = 0
+    for match in _NUMERIC_DATE.finditer(text or ""):
+        first, second = int(match.group(1)), int(match.group(2))
+        if first > 12 >= second >= 1:
+            day_first += 1
+        elif second > 12 >= first >= 1:
+            month_first += 1
+    return "mdy" if month_first > day_first else "dmy"
+
+
+def dates_in_order(text: str, order: str | None = None) -> list[str]:
     """Every full calendar date written in `text`, as YYYY-MM-DD, in order of appearance.
 
-    Reads the numeric day-first forms (05.03.2024, 5/3/24), ISO dates, Roman-numeral
-    months (12.III.2024) and a day with a month name in the languages listed above.
+    Reads ISO dates, numeric dates (05.03.2024, 5/3/24), Roman-numeral months
+    (12.III.2024), a day with a month name in the languages listed above (5 March 2024,
+    5 березня 2024) and an English month name first (March 5, 2024). A numeric date
+    that can be read only one way (25.03.2024, 03/25/2024) is read that way; one that
+    reads both ways (03/05/2024) follows `order`, by default the text's own
+    (numeric_date_order).
     """
+    text = text or ""
+    order = order or numeric_date_order(text)
     found: list[tuple[int, str]] = []
     for kind, pattern in _DATE_PATTERNS:
-        for match in pattern.finditer(text or ""):
+        for match in pattern.finditer(text):
             a, b, c = match.groups()
             if kind == "ymd":
                 year, month, day = int(a), int(b), int(c)
+            elif kind == "name_first":
+                month, day, year = _ENGLISH_MONTHS.get(a.lower(), 0), int(b), int(c)
             else:
                 day, year = int(a), int(c)
-                if kind == "dmy":
-                    month = int(b)
+                if kind == "numeric":
+                    first, second = day, int(b)
+                    month_first = second > 12 or (first <= 12 and order == "mdy")
+                    day, month = (second, first) if month_first else (first, second)
                 elif kind == "roman":
                     month = _ROMAN_MONTHS.get(b, 0)
                 else:
@@ -3045,11 +3310,13 @@ def check_event_dates(events: list[dict], source_text: str) -> None:
     event's own `date_as_written` when that is unambiguous; otherwise the event is
     marked `date_verified: False`. Partial dates (a month or a year) are left alone.
     """
-    written = set(dates_in_order(source_text))
+    # The quoted dates are read in the order the source text writes its dates.
+    order = numeric_date_order(source_text)
+    written = set(dates_in_order(source_text, order))
     if not written:
         return  # no date format this parser reads: nothing to check against
     for event in events:
-        quoted = dates_in_order(str(event.get("date_as_written") or ""))
+        quoted = dates_in_order(str(event.get("date_as_written") or ""), order)
         for key, position in (("date", 0), ("date_end", -1)):
             value = event.get(key)
             if not isinstance(value, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value) or value in written:
@@ -3162,6 +3429,7 @@ def build_timeline(
                 temperature=temperature,
                 max_tokens=max_tokens,
                 max_retries=max_retries,
+                document=document_kind(TIMELINE_SCHEMA_FILE.name),
             )
         except Exception as exc:
             notes.append(f"Timeline: {label} could not be read ({exc}).")
@@ -3203,6 +3471,7 @@ def cached_analysis(
     report_name: str,
     temperature: float,
     max_tokens: int,
+    document: str = DEFAULT_DOCUMENT,
 ) -> str:
     """The model's written analysis of `text`, made before the fields are filled.
 
@@ -3212,7 +3481,7 @@ def cached_analysis(
     analysis task after it, so a local server reads the text once for both calls.
     """
     schema = json.loads(schema_json)
-    prompt = extraction_prompt(schema, source_file_name, report_name, text)
+    prompt = extraction_prompt(schema, source_file_name, report_name, text, document)
     content, _finish = run_chat_json(
         backend=backend,
         client=_client,
@@ -3223,7 +3492,7 @@ def cached_analysis(
         temperature=temperature,
         max_tokens=max_tokens,
         # Claude caches up to the end of the text; the answer call reads it from there.
-        cache_breaks=(len(extraction_prompt_head(schema)), len(prompt)),
+        cache_breaks=(len(extraction_prompt_head(schema, document)), len(prompt)),
     )
     analysis = _strip_reasoning(content).strip()
     if not analysis:
@@ -3255,6 +3524,7 @@ def extract_with_reasoning(
     max_retries: int,
     timeline_first: bool,
     on_status: Callable[[str], None] | None = None,
+    document: str = DEFAULT_DOCUMENT,
 ) -> ExtractionResult:
     """Extract one report with the careful path: timeline first (long documents), then analysis, then the fields.
 
@@ -3313,6 +3583,7 @@ def extract_with_reasoning(
                 report_name=prepared_report.report_name,
                 temperature=temperature,
                 max_tokens=max_tokens,
+                document=document,
             )
         except Exception as exc:
             notes.append(f"The analysis step failed ({exc}); the fields were filled without it.")
@@ -3341,6 +3612,7 @@ def extract_with_reasoning(
         temperature=temperature,
         max_tokens=max_tokens,
         max_retries=max_retries,
+        document=document,
     )[0]
     parsed = result.parsed_json
     if not result.success or not isinstance(parsed, dict):
@@ -3388,6 +3660,9 @@ def is_local_endpoint(backend: str, base_url: str) -> bool:
         return False
 
 
+RESULTS_PAGE_SIZE = 25  # reports whose details are drawn at once
+
+
 @st.fragment
 def render_results(results: list[ExtractionResult], schema: dict) -> None:
     # A fragment so the "show only problems" toggle and the CSV/ZIP download
@@ -3412,8 +3687,11 @@ def render_results(results: list[ExtractionResult], schema: dict) -> None:
     successful_csv_results = [
         result for result in results if result.success and isinstance(result.parsed_json, dict)
     ]
-    results_csv = build_results_csv(successful_csv_results, schema)
-    bundle = build_results_zip(results, results_csv=results_csv)
+
+    # The files are built when a button is clicked, not on every rerun of this panel
+    # (the ZIP holds every report's text), and a download does not rerun the app.
+    def results_csv() -> bytes:
+        return build_results_csv(successful_csv_results, schema)
 
     download_cols = st.columns(3)
     if successful_csv_results:
@@ -3423,25 +3701,28 @@ def render_results(results: list[ExtractionResult], schema: dict) -> None:
             file_name="results.csv",
             mime="text/csv",
             key="download_results_csv",
+            on_click="ignore",
         )
         # Same rows with a UTF-8 byte-order mark: without it Excel decodes the file
         # as a legacy code page and garbles accented / Cyrillic text. Kept separate
         # so R / pandas pipelines reading results.csv see an unchanged header.
         download_cols[1].download_button(
             "Download for Excel (.csv)",
-            data=b"\xef\xbb\xbf" + results_csv,
+            data=lambda: b"\xef\xbb\xbf" + results_csv(),
             file_name="results_excel.csv",
             mime="text/csv",
             key="download_results_csv_excel",
+            on_click="ignore",
         )
     else:
         download_cols[0].warning("No CSV rows available.")
     download_cols[2].download_button(
         "Download results (.zip)",
-        data=bundle,
+        data=lambda: build_results_zip(results, results_csv=results_csv()),
         file_name="medical_report_information_extractor_results.zip",
         mime="application/zip",
         key="download_results_zip",
+        on_click="ignore",
     )
 
     redcap = schema.get(REDCAP_KEY)
@@ -3498,6 +3779,7 @@ def render_results(results: list[ExtractionResult], schema: dict) -> None:
                     "blank values ignored. REDCap shows every change for you to confirm "
                     "before it saves."
                 ),
+                on_click="ignore",
             )
         else:
             st.warning("No record qualifies for the REDCap import file.")
@@ -3550,16 +3832,30 @@ def render_results(results: list[ExtractionResult], schema: dict) -> None:
         key="results_only_problems",
     )
 
-    for result in results:
+    def is_problem(result: ExtractionResult) -> bool:
         parsed_dict = result.parsed_json if isinstance(result.parsed_json, dict) else {}
-        is_problem = (
+        return (
             (not result.success)
             or result.status_label in ("schema-warning", "truncated", "needs-review")
             or parsed_dict.get("extraction_confidence") == "low"
         )
-        if only_problems and not is_problem:
-            continue
-        with st.expander(result.report_name, expanded=is_problem):
+
+    shown = [result for result in results if is_problem(result) or not only_problems]
+    # Every report's texts are sent to the browser, so a big batch is shown a page at a time.
+    if len(shown) > RESULTS_PAGE_SIZE:
+        pages = [
+            f"{start + 1}–{min(start + RESULTS_PAGE_SIZE, len(shown))}"
+            for start in range(0, len(shown), RESULTS_PAGE_SIZE)
+        ]
+        if st.session_state.get("results_page") not in pages:
+            st.session_state["results_page"] = pages[0]
+        page = st.selectbox(f"Reports shown below (of {len(shown)})", pages, key="results_page")
+        start = pages.index(page) * RESULTS_PAGE_SIZE
+        shown = shown[start : start + RESULTS_PAGE_SIZE]
+
+    for result in shown:
+        parsed_dict = result.parsed_json if isinstance(result.parsed_json, dict) else {}
+        with st.expander(result.report_name, expanded=is_problem(result)):
             st.write(f"Source filename: `{result.source_file_name}`")
             st.write(f"Source kind: `{result.source_kind}`")
             st.write(f"Text extraction method: `{result.text_extraction_method}`")
@@ -3636,6 +3932,7 @@ for _key, _default in {
     "lms_context": LMS_AUTO_CONTEXT,
     "lms_gpu_max": True,
     "lms_ttl_min": 30,
+    "reuse_saved_ocr": True,
 }.items():
     st.session_state.setdefault(_key, _default)
 
@@ -3750,18 +4047,23 @@ with st.sidebar:
         anthropic_max_tokens = st.number_input(
             "Max output tokens",
             min_value=256,
-            max_value=64000,
+            max_value=ANTHROPIC_MAX_OUTPUT_TOKENS,
             step=256,
             key="max_tokens_anthropic",
             help=(
                 "Anthropic requires an output token cap. It counts the model's thinking as "
                 "well as the answer; a published paper with many comparisons can need "
-                "30,000 or more. Tokens are billed as generated, not up to the cap."
+                "30,000 or more. The current models allow up to 128,000 (Haiku 4.5: "
+                "64,000). Tokens are billed as generated, not up to the cap."
             ),
         )
         json_mode = "off"
         temperature = 0.0
-        st.caption("Temperature and JSON mode do not apply to the Anthropic backend.")
+        st.caption(
+            "Temperature and JSON mode do not apply to the Anthropic backend. The newest "
+            "Claude models think before they answer; that cannot be turned off and is "
+            "billed as output."
+        )
     else:
         json_mode = st.selectbox(
             "JSON output mode",
@@ -4026,6 +4328,42 @@ with st.sidebar:
         ),
     )
 
+def _instructions_path(name: str) -> Path:
+    """The file of an instructions preset ("(default)" is config/instructions.txt)."""
+    if name == DEFAULT_INSTRUCTIONS:
+        return CONFIG_DIR / "instructions.txt"
+    return CONFIG_DIR / "instructions" / f"{name}.txt"
+
+
+def _on_schema_preset_change() -> None:
+    """Select the instructions and set the options that belong to the chosen preset (presets.py).
+
+    Runs before the rerun, so it may set other widgets. Instructions the user has edited
+    are kept rather than replaced.
+    """
+    preset = PRESETS.get(st.session_state.get("schema_preset"))
+    if preset is None:
+        return
+    notes: list[str] = []
+    current = st.session_state.get("instructions_preset", DEFAULT_INSTRUCTIONS)
+    if preset.instructions != current and _instructions_path(preset.instructions).is_file():
+        try:
+            unedited = st.session_state.get("instructions_text") == load_text(_instructions_path(current))
+        except OSError:
+            unedited = True
+        if unedited:
+            st.session_state["instructions_preset"] = preset.instructions
+            notes.append(f"instructions preset {preset.instructions}")
+        else:
+            notes.append(f"your edited instructions were kept (this preset's own are '{preset.instructions}')")
+    for key, value in preset.settings.items():
+        if st.session_state.get(key) != value:
+            st.session_state[key] = value
+            shown = "on" if value is True else "off" if value is False else SETTING_VALUE_LABELS.get(value, value)
+            notes.append(f"{SETTING_LABELS.get(key, key)}: {shown}")
+    st.session_state["_preset_note"] = notes
+
+
 config_col, report_col = st.columns([1, 1])
 
 with config_col:
@@ -4083,15 +4421,7 @@ with config_col:
     )
 
     schema_choices = {path.name: path for path in sorted(CONFIG_DIR.glob("*.json"))}
-    schema_labels = {
-        "schema.json": "Full — all dedicated marker fields (schema.json)",
-        "schema_fast.json": "Fast / free-form — metadata + all-markers catch-all (schema_fast.json)",
-        "schema_ukr.json": "Ukrainian — full (schema_ukr.json)",
-        "schema_discharge.json": "Discharge summary — registry registration fields (schema_discharge.json)",
-        "schema_timeline.json": "Clinical timeline — dated events from discharge / lab / CT / PET-CT / pathology (schema_timeline.json)",
-        "schema_lupia.json": "LUPIAE study — REDCap variables, importable (schema_lupia.json)",
-        "schema_pet_meta_analysis.json": "PET meta-analysis — REDCap registry variables, importable (schema_pet_meta_analysis.json)",
-    }
+    schema_labels = {name: f"{preset.label} ({name})" for name, preset in PRESETS.items()}
     schema_names = list(schema_choices.keys()) or ["schema.json"]
     # Keyed so the choice survives page switches; a preset deleted on the Schema
     # builder page falls back to the default.
@@ -4104,8 +4434,16 @@ with config_col:
         schema_names,
         key="schema_preset",
         format_func=lambda name: schema_labels.get(name, name),
-        help="Pick a built-in schema from the config folder. Editing the text below or uploading a file overrides it.",
+        on_change=_on_schema_preset_change,
+        help=(
+            "Pick a schema from the config folder. Editing the text below or uploading a file "
+            "overrides it. A built-in preset also selects its instructions and the options it "
+            "needs (listed in presets.py); you can change them afterwards."
+        ),
     )
+    preset_note = st.session_state.pop("_preset_note", None)
+    if preset_note:
+        st.caption("Set for this preset: " + "; ".join(preset_note) + ".")
     # Load the chosen preset into the editable area whenever the selection changes
     # or the file is saved over (on the Schema builder page).
     schema_path = schema_choices.get(selected_schema_name)
@@ -4175,6 +4513,17 @@ with report_col:
             "After a PDF is OCR'd, save its text to the ocr_cache/ folder as a JSON file "
             "(and offer a ZIP download). Reuse it later via the uploader below to skip OCR "
             "entirely — OCR is the slow step, and its text never changes with the schema."
+        ),
+    )
+    reuse_saved_ocr = st.checkbox(
+        "Reuse saved OCR text automatically",
+        key="reuse_saved_ocr",
+        help=(
+            "Before a PDF is OCR'd, look in ocr_cache/ for its text from an earlier run with "
+            "the same OCR settings (the same file, read by the same Surya version at the same "
+            "DPI, or with the same OCR languages) and use that instead. Texts saved before "
+            "this check existed are reused only if the installed Surya made them. Turn off to "
+            "OCR every file again."
         ),
     )
     uploaded_ocr_json = st.file_uploader(
@@ -4330,7 +4679,26 @@ if run_extraction:
         # document lengths are known, so load it for a page-sized prompt first.
         load_lmstudio_model(vision_model.strip() or model, 0)
     prepared_pdfs: dict[int, PreparedReport] = {}
-    ocr_saveable: list[tuple[PreparedReport, bytes]] = []
+    ocr_saveable: list[tuple[PreparedReport, bytes, dict | None]] = []
+
+    # Saved OCR first: a PDF whose text an earlier run made with the same OCR settings is
+    # not OCR'd again (see find_saved_ocr).
+    ocr_method = OCR_METHOD_OF_MODE.get(pdf_input_mode)
+    reusable_settings = ocr_settings_for(ocr_method, ocr_languages) if ocr_method and reuse_saved_ocr else None
+    if reusable_settings is not None:
+        for index, uploaded_pdf in enumerate(pdf_uploads):
+            if index in pdfs_as_files:
+                continue
+            pdf_bytes = uploaded_pdf.getvalue()
+            if pdf_input_mode.startswith("auto_") and not pdf_needs_ocr(pdf_bytes, int(native_text_min_chars)):
+                continue  # its own text is used; nothing would be OCR'd
+            saved = find_saved_ocr(
+                report_name=uploaded_pdf.name, pdf_bytes=pdf_bytes, method=ocr_method, settings=reusable_settings
+            )
+            if saved is not None:
+                if index in pdf_file_notes:
+                    saved = replace(saved, preparation_warnings=[*saved.preparation_warnings, pdf_file_notes[index]])
+                prepared_pdfs[index] = saved
 
     def prepare_upload(index: int, surya_result=None) -> None:
         uploaded_pdf = pdf_uploads[index]
@@ -4377,8 +4745,9 @@ if run_extraction:
         # Save the OCR text so a future run can skip Surya (Option B) — right away,
         # so an interrupted batch keeps the OCR it already did.
         if save_ocr_reusable and not as_file and prepared_pdf.report_text.strip():
-            ocr_saveable.append((prepared_pdf, pdf_bytes))
-            save_ocr_json(prepared_pdf, pdf_bytes)
+            settings = ocr_settings_for(prepared_pdf.text_extraction_method, ocr_languages)
+            ocr_saveable.append((prepared_pdf, pdf_bytes, settings))
+            save_ocr_json(prepared_pdf, pdf_bytes, settings)
 
     # Surya modes: OCR every PDF that needs it up front, pooling pages across files
     # so all of llama.cpp's parallel slots stay busy (see surya_ocr_many). Each PDF
@@ -4388,6 +4757,7 @@ if run_extraction:
             index
             for index, uploaded_pdf in enumerate(pdf_uploads)
             if index not in pdfs_as_files
+            and index not in prepared_pdfs  # its saved OCR text is reused
             and (
                 pdf_input_mode == "force_surya"
                 or pdf_needs_ocr(uploaded_pdf.getvalue(), int(native_text_min_chars))
@@ -4396,13 +4766,20 @@ if run_extraction:
         if to_ocr:
             ocr_status = st.empty()
             ocr_status.write(f"Surya OCR: 0/{len(to_ocr)} PDFs")
-            surya_ocr_many(
-                [pdf_uploads[index].getvalue() for index in to_ocr],
-                on_progress=lambda done, total, pages_done, pages_total: ocr_status.write(
-                    f"Surya OCR: {done}/{total} PDFs · {pages_done}/{pages_total} pages"
-                ),
-                on_result=lambda position, result: prepare_upload(to_ocr[position], result),
-            )
+            try:
+                surya_ocr_many(
+                    [pdf_uploads[index].getvalue() for index in to_ocr],
+                    on_progress=lambda done, total, pages_done, pages_total: ocr_status.write(
+                        f"Surya OCR: {done}/{total} PDFs · {pages_done}/{pages_total} pages"
+                    ),
+                    on_result=lambda position, result: prepare_upload(to_ocr[position], result),
+                )
+            except Exception as exc:  # noqa: BLE001 - e.g. Surya's llama-server did not start
+                # Each file not done yet fails as a file would: it falls back to its own
+                # text or is reported, instead of the whole run stopping.
+                for index in to_ocr:
+                    if index not in prepared_pdfs:
+                        prepare_upload(index, exc)
             ocr_status.empty()
     for index in range(len(pdf_uploads)):
         if index not in prepared_pdfs:
@@ -4414,7 +4791,7 @@ if run_extraction:
         st.session_state["last_ocr_saved"] = {
             "count": len(ocr_saveable),
             "json_zip": build_ocr_jsons_zip(ocr_saveable),
-            "text_zip": build_texts_zip([p for p, _ in ocr_saveable]),
+            "text_zip": build_texts_zip([prepared for prepared, _pdf, _settings in ocr_saveable]),
         }
     else:
         st.session_state.pop("last_ocr_saved", None)
@@ -4446,65 +4823,91 @@ if run_extraction:
 
     for index, prepared_report in enumerate(prepared_reports, start=1):
         status.write(f"Preparing {prepared_report.report_name} ({index}/{len(prepared_reports)})")
-        # A long document is read in parts instead: the splitter would have to copy
-        # the whole text back out, which no longer fits the context it is loaded with.
+        # A long document is read in parts instead, and a PDF sent as a file stays whole.
         if (
             split_multi_report_files
             and prepared_report.report_text.strip()
             and not is_long_document(prepared_report)
-            and prepared_report.pdf_bytes is None  # a PDF sent as a file stays whole
+            and prepared_report.pdf_bytes is None
         ):
             expanded_reports.extend(
                 split_prepared_report(
                     backend=backend,
                     client=llm_client,
+                    base_url=base_url,
                     model=model,
                     prepared_report=prepared_report,
                     json_mode=json_mode,
                     temperature=float(temperature),
-                    max_tokens=16000,
                 )
             )
         else:
             expanded_reports.append(prepared_report)
         progress.progress(index / max(len(prepared_reports), 1))
 
-    results: list[ExtractionResult] = []
-    for index, prepared_report in enumerate(expanded_reports, start=1):
-        status.write(f"Extracting {prepared_report.report_name} ({index}/{len(expanded_reports)})")
-        if not prepared_report.report_text.strip() and prepared_report.pdf_bytes is None:
-            results.append(
-                ExtractionResult(
-                    report_name=prepared_report.report_name,
-                    source_file_name=prepared_report.source_file_name,
-                    success=False,
-                    status_label="failed",
-                    raw_response="",
-                    parsed_json=None,
-                    validation_errors=[],
-                    source_kind=prepared_report.source_kind,
-                    text_extraction_method=prepared_report.text_extraction_method,
-                    preparation_warnings=prepared_report.preparation_warnings,
-                    prepared_text=prepared_report.report_text,
-                    error_message=prepared_report.preparation_warnings[0]
-                    if prepared_report.preparation_warnings
-                    else "No text could be prepared for this report.",
-                )
-            )
-            progress.progress(index / max(len(expanded_reports), 1))
-            continue
+    # One slot per report, in the order of the files, filled as each one is done.
+    outcomes: list[ExtractionResult | None] = [None] * len(expanded_reports)
 
-        if prescreen_skip and prepared_report.report_text.strip():
-            status.write(
-                f"Screening {prepared_report.report_name} ({index}/{len(expanded_reports)})"
-            )
+    def publish_results(complete: bool) -> None:
+        """Put the finished results where the Results panel reads them.
+
+        Called after every report, so a stopped run still shows what it finished; the
+        panel is drawn below, outside this block, from session_state, so the reruns of
+        downloads and widgets keep it.
+        """
+        st.session_state["last_run"] = {
+            "results": [result for result in outcomes if result is not None],
+            "schema": schema_obj,
+            "expected": len(expanded_reports),
+            "complete": complete,
+            # This run's Claude input tokens: read from the prompt cache, written to it, uncached.
+            "claude_cache": {key: CLAUDE_CACHE_TOTALS[key] - claude_cache_before[key] for key in CLAUDE_CACHE_TOTALS},
+        }
+
+    def skipped_result(report: PreparedReport, *, failed: bool, label: str) -> ExtractionResult:
+        return ExtractionResult(
+            report_name=report.report_name,
+            source_file_name=report.source_file_name,
+            success=not failed,
+            status_label=label,
+            raw_response="" if failed else "(pre-screened; full extraction skipped)",
+            parsed_json=None if failed else {"not_report": label},
+            validation_errors=[],
+            source_kind=report.source_kind,
+            text_extraction_method=report.text_extraction_method,
+            preparation_warnings=report.preparation_warnings,
+            prepared_text=report.report_text,
+            error_message=(
+                (report.preparation_warnings[0] if report.preparation_warnings else "No text could be prepared for this report.")
+                if failed
+                else None
+            ),
+        )
+
+    for position, prepared_report in enumerate(expanded_reports):
+        if not prepared_report.report_text.strip() and prepared_report.pdf_bytes is None:
+            outcomes[position] = skipped_result(prepared_report, failed=True, label="failed")
+
+    # The pre-screen runs over every document before the first extraction. A local
+    # server (LM Studio, llama.cpp) keeps only the last prompt it read, so a screen
+    # between two extractions made each extraction read the instructions and the
+    # schema again.
+    if prescreen_skip:
+        to_screen = [
+            position for position, report in enumerate(expanded_reports)
+            if outcomes[position] is None and report.report_text.strip()
+        ]
+        for count, position in enumerate(to_screen, start=1):
+            prepared_report = expanded_reports[position]
+            status.write(f"Screening {prepared_report.report_name} ({count}/{len(to_screen)})")
             try:
                 # Always run the cheap LLM triage. The old keyword backstop saved
                 # a call but could silently drop real reports whose marker names it
                 # didn't recognise; correctness wins over one tiny classification.
-                triage_label = triage_document(
+                triage_label = cached_triage_label(
+                    _client=llm_client,
                     backend=backend,
-                    client=llm_client,
+                    base_url=base_url,
                     model=model,
                     report_text=prepared_report.report_text,
                     temperature=float(temperature),
@@ -4514,95 +4917,81 @@ if run_extraction:
                 # than risk dropping a real report.
                 triage_label = "pathology"
             if triage_label != "pathology":
-                results.append(
-                    ExtractionResult(
-                        report_name=prepared_report.report_name,
-                        source_file_name=prepared_report.source_file_name,
-                        success=True,
-                        status_label=triage_label,
-                        raw_response="(pre-screened; full extraction skipped)",
-                        parsed_json={"not_report": triage_label},
-                        validation_errors=[],
-                        source_kind=prepared_report.source_kind,
-                        text_extraction_method=prepared_report.text_extraction_method,
-                        preparation_warnings=prepared_report.preparation_warnings,
-                        prepared_text=prepared_report.report_text,
-                        error_message=None,
-                    )
-                )
-                progress.progress(index / max(len(expanded_reports), 1))
-                continue
-            # Passed screening: switch the status back to the extraction message
-            # (it was overwritten by the "Screening ..." line above).
-            status.write(
-                f"Extracting {prepared_report.report_name} ({index}/{len(expanded_reports)})"
-            )
+                outcomes[position] = skipped_result(prepared_report, failed=False, label=triage_label)
+            progress.progress(count / len(to_screen))
+    publish_results(complete=False)
 
-        extraction_kwargs = {
-            "backend": backend,
-            "client": llm_client,
-            "base_url": base_url,
-            "model": model,
-            "instructions": instructions_text,
-            "schema": model_schema,
-            "json_mode": json_mode,
-            "temperature": float(temperature),
-            "max_tokens": int(anthropic_max_tokens),
-            "max_retries": int(max_retries),
-        }
+    extraction_kwargs = {
+        "backend": backend,
+        "client": llm_client,
+        "base_url": base_url,
+        "model": model,
+        "instructions": instructions_text,
+        "schema": model_schema,
+        "json_mode": json_mode,
+        "temperature": float(temperature),
+        "max_tokens": int(anthropic_max_tokens),
+        "max_retries": int(max_retries),
+        # What the prompt calls the text; the pathology presets keep "pathology report".
+        "document": document_kind(selected_schema_name),
+    }
+    to_extract = [position for position, outcome in enumerate(outcomes) if outcome is None]
+    for count, position in enumerate(to_extract, start=1):
+        prepared_report = expanded_reports[position]
+        status.write(f"Extracting {prepared_report.report_name} ({count}/{len(to_extract)})")
         timeline_first = is_long_document(prepared_report)
         # The timeline and the analysis step work on text; a PDF sent as a file goes
         # to the model in the one call below.
         if (timeline_first or reason_first) and prepared_report.pdf_bytes is None:
-            single_result = extract_with_reasoning(
+            outcomes[position] = extract_with_reasoning(
                 **extraction_kwargs,
                 prepared_report=prepared_report,
                 timeline_first=timeline_first,
-                on_status=lambda text, _name=prepared_report.report_name, _index=index: status.write(
-                    f"Extracting {_name} ({_index}/{len(expanded_reports)}): {text}"
+                on_status=lambda text, _name=prepared_report.report_name, _count=count: status.write(
+                    f"Extracting {_name} ({_count}/{len(to_extract)}): {text}"
                 ),
             )
         else:
-            single_result = extract_reports(**extraction_kwargs, prepared_reports=[prepared_report])[0]
-        results.append(single_result)
-        progress.progress(index / max(len(expanded_reports), 1))
+            outcomes[position] = extract_reports(**extraction_kwargs, prepared_reports=[prepared_report])[0]
+        publish_results(complete=False)
+        progress.progress(count / len(to_extract))
 
     progress.empty()
     status.empty()
-
-    # Persist results so downloads/widgets (which rerun the script with
-    # run_extraction=False) don't wipe the Results panel. Rendering happens below,
-    # outside the run guard, from session_state.
-    st.session_state["last_run"] = {
-        "results": results,
-        "schema": schema_obj,
-        # This run's Claude input tokens: read from the prompt cache, written to it, uncached.
-        "claude_cache": {key: CLAUDE_CACHE_TOTALS[key] - claude_cache_before[key] for key in CLAUDE_CACHE_TOTALS},
-    }
+    publish_results(complete=True)
 
 
 if st.session_state.get("last_ocr_saved"):
     _saved = st.session_state["last_ocr_saved"]
     st.caption(
-        f"Saved {_saved['count']} OCR record(s) to `ocr_cache/`. Re-upload any of them in "
-        "'Reuse saved OCR (.json)' to skip OCR next time."
+        f"Saved {_saved['count']} OCR record(s) to `ocr_cache/`. A later run reuses them by itself "
+        "(\"Reuse saved OCR text automatically\"), or re-upload them in 'Reuse saved OCR (.json)'."
     )
     _cols = st.columns(2)
+    # "ignore": a download does not rerun the app.
     _cols[0].download_button(
         f"Download saved OCR JSON ({_saved['count']} file(s), reusable)",
         data=_saved["json_zip"],
         file_name="ocr_saved_json.zip",
         mime="application/zip",
+        on_click="ignore",
     )
     _cols[1].download_button(
         "Download OCR text as .txt per report",
         data=_saved["text_zip"],
         file_name="ocr_saved_text.zip",
         mime="application/zip",
+        on_click="ignore",
     )
 
 if st.session_state.get("last_run"):
     _last_run = st.session_state["last_run"]
+    if not _last_run.get("complete", True):
+        st.warning(
+            f"The last run did not finish: {len(_last_run['results'])} of {_last_run.get('expected', '?')} "
+            "reports were done, and those are shown below. Run it again to do the rest; the reports "
+            "already done come back from the cache at once."
+        )
     _cache = _last_run.get("claude_cache") or {}
     _cache_total = sum(_cache.values())
     if _cache_total:

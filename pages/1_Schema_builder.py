@@ -18,16 +18,12 @@ from pathlib import Path
 import streamlit as st
 
 from page_state import keep_widget_state
+from presets import BUILTIN_SCHEMAS  # presets shipped with the app: Save never overwrites these
 
 st.set_page_config(page_title="Schema builder", page_icon=":material/build:", layout="wide")
 keep_widget_state()  # keep the extractor's settings (and these fields) across pages
 
 CONFIG_DIR = Path(__file__).resolve().parent.parent / "config"
-# Presets shipped with the app: the Save button never overwrites these.
-BUILTIN_SCHEMAS = {
-    "schema.json", "schema_fast.json", "schema_ukr.json", "schema_discharge.json", "schema_timeline.json",
-    "schema_lupia.json",
-}
 LEAF_TYPES = [
     "string", "number", "integer", "boolean",
     "string[]", "number[]", "integer[]", "boolean[]",

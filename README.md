@@ -23,8 +23,12 @@ Pick a provider in the sidebar:
 
 - **OpenAI (ChatGPT)** — the official OpenAI API (`https://api.openai.com/v1`).
 - **Anthropic (Claude)** — the native Claude API via the `anthropic` SDK. Defaults
-  to `claude-opus-4-8`. Requires an output token cap (set in the sidebar); the
-  `temperature` and `Use JSON mode` controls do not apply to this backend.
+  to `claude-opus-5-5`, which always thinks before it answers (billed as output).
+  Requires an output token cap (set in the sidebar, up to 128,000); the
+  `temperature` and `Use JSON mode` controls do not apply to this backend. For the
+  newest models (Opus 5.5, Opus 5, Sonnet 5.5, Fable) the app asks for Anthropic's
+  server-side fallback: a request their safety classifiers decline is answered by
+  another Claude model in the same call.
 - **Local — Ollama** — a local [Ollama](https://ollama.com) server
   (`http://localhost:11434/v1`). No API key needed.
 - **Local — LM Studio** — a local LM Studio server (`http://localhost:1234/v1`).
@@ -63,11 +67,18 @@ for synthetic or already public test documents.
   the Results panel and the `*.source.txt` in the ZIP, and the "Text mode" column
   shows `pdf-file`). Each file is sent whole, in one call: "Split files with
   multiple reports", "Read long documents in parts" and "Analyse before filling
-  the fields" do not apply to it. A PDF of more than 100 pages or 22 MB, or one
-  with a password, goes as text instead, and so does a file the model rejects;
+  the fields" do not apply to it. A PDF of more than 600 pages or 22 MB, or one
+  with a password, goes as text instead, and so does a file the model rejects
+  (a 200k-context model such as Haiku 4.5 takes at most 100 pages);
   the result carries a note in both cases. It uses more tokens than text: every
   page is billed as text and as an image. Like every cloud option, it is meant
   for public documents such as published papers, not for patient documents.
+- **Save OCR text as reusable JSON** writes the text of every OCR'd PDF to
+  `ocr_cache/`. With **Reuse saved OCR text automatically** (on by default) a
+  later run takes a PDF's text from there instead of OCR'ing it again, when it is
+  the same file read with the same OCR settings (the same Surya version and DPI,
+  or the same OCR languages). Texts saved before these settings were recorded are
+  reused only if the installed Surya made them.
 
 ## What it does not replicate
 
@@ -94,6 +105,8 @@ This app assumes you already have de-identified reports, whether as plaintext fi
 ## Project files
 
 - `app.py`: Streamlit UI
+- `presets.py`: the built-in schema presets: their labels, instructions, the
+  kind of document each reads, and the options it needs
 - `config/instructions.txt`: sample zero-shot extraction instructions
 - `config/schema.json`: sample extraction schema
 - `config/schema_discharge.json` and `config/instructions/discharge_summary.txt`:
@@ -101,9 +114,9 @@ This app assumes you already have de-identified reports, whether as plaintext fi
 - `config/schema_timeline.json` and `config/instructions/clinical_timeline.txt`:
   clinical-timeline preset for Ukrainian discharge summaries, laboratory, CT,
   PET-CT and pathology reports. Each dated event becomes one free-text entry
-  and the app sorts the entries by date. Turn off "Pre-screen and skip
-  non-pathology documents" when using it, or everything except
-  immunohistochemistry reports is skipped.
+  and the app sorts the entries by date. Choosing it turns off "Pre-screen and
+  skip non-pathology documents", which would skip everything except
+  immunohistochemistry reports.
 - `config/schema_lupia.json` and `config/instructions/lupia.txt`: preset for the
   LUPIAE study, made for a patient's whole record (OCR text of up to about 150
   pages, out of date order, with discharge summaries that retell the same
@@ -113,9 +126,10 @@ This app assumes you already have de-identified reports, whether as plaintext fi
   Before the fields the model writes `documents` (an index of the record that
   marks copies) and `timeline` (each event once, with every page that mentions
   it); after them `field_sources` (the pages and the words each value was read
-  from). None of these three is imported. For a whole record turn off "Split
-  files with multiple reports" and "Pre-screen and skip non-pathology
-  documents"; "Analyse before filling the fields" is worth turning on. The schema keys
+  from). None of these three is imported. A whole record stays whole: choosing
+  the preset turns off "Split files with multiple reports" and "Pre-screen and
+  skip non-pathology documents" and turns on "Analyse before filling the
+  fields". The schema keys
   are the study's REDCap variables and the values are REDCap's raw codes, so
   after a run the app offers **Download REDCap import (.csv)** for REDCap's
   Data Import Tool: one row per record ID, plus one row per follow-up entry,
@@ -135,11 +149,11 @@ This app assumes you already have de-identified reports, whether as plaintext fi
   characteristics): edit them for your review and save the text as a new
   preset on the Instructions manager page. Left as they are, the main
   comparison and the primary outcome of each paper are extracted. A paper is
-  not a patient document, so turn off "Split files with multiple reports",
-  "Read long documents in parts", "Analyse before filling the fields" and
-  "Pre-screen and skip non-pathology documents", and choose "Native text only"
-  for PDFs that are not scans. With the Anthropic provider raise "Max output
-  tokens" to at least 32000 (up to 64000; Claude is called with streaming,
+  not a patient document, so choosing the preset turns off "Split files with
+  multiple reports", "Read long documents in parts", "Analyse before filling the
+  fields" and "Pre-screen and skip non-pathology documents", and sets "Native
+  text only" (choose an OCR mode for a scanned paper). With the Anthropic
+  provider keep "Max output tokens" at 32000 or more (up to 128000; Claude is called with streaming,
   so long answers do not time out), and tick "Send the PDF itself to Claude" so that tables and
   figures are read as printed. `results` is a list, so `results.csv` holds it as one JSON
   cell per paper; `meta_extract_flexible.py` of the meta-analysis toolkit
@@ -158,13 +172,20 @@ This app assumes you already have de-identified reports, whether as plaintext fi
   repeating Scan Comparison form. The model's confidence and its reason go
   into the record's Extraction log (`ai_conf`, `ai_conf_reason`). The schema
   is generated from the registry's data dictionary with
-  `scripts/build_pet_meta_schema.py`. Use the settings given above for papers.
+  `scripts/build_pet_meta_schema.py`. Choosing it sets the same options as the
+  meta-analysis preset.
+- Choosing a built-in schema preset also selects its instructions and the
+  options it needs; the list is in `presets.py`, and a note under the dropdown
+  says what was changed. Instructions you have edited are kept. The extraction
+  prompt names the kind of document each preset reads (a published paper, a
+  patient record, ...); the pathology presets keep "pathology report".
 - The **REDCap import** column of the results table says which record each
   document becomes, or why it is left out of the import file. Documents with
   low confidence are left out unless "Include extractions with low confidence
   in the REDCap import" is ticked.
 - Long documents: with **Read long documents in parts** on (the default), a
-  document longer than about ten pages is not sent to the model whole. It is
+  document longer than about 200,000 tokens (roughly 150 pages) is not sent to
+  the model whole. It is
   read a few pages at a time into a dated timeline, each date is checked
   against the text, repeats of the same event are folded together, and the
   fields are then filled from that timeline in two calls: a written analysis,
@@ -207,6 +228,10 @@ If `streamlit` is not on your shell `PATH`, use the Python interpreter from your
 - PDF OCR support requires the local `ocrmypdf` and `tesseract` commands.
 - CSV export includes `source_file_name`, `extraction_status`, and the schema keys as column headers, one row per successfully extracted report. `extraction_status` is `valid`, `schema-warning`, `truncated`, or `needs-review` — or `not_report` / `flow_citometry` for documents the pre-screen skipped, whose fields are left blank.
 - "Download for Excel" gives the same CSV with a UTF-8 byte-order mark so Excel shows accented and Cyrillic text correctly; the plain `results.csv` stays BOM-free for R / pandas.
+- **Split files with multiple reports** asks the model only for the line where each report starts and cuts the file there, so every part is the file's own text, and a file with one report costs a few output tokens.
+- With **Pre-screen** on, every document is screened before the first extraction, so a local server keeps the instructions and the schema read between extractions.
+- A run that is stopped keeps the reports it finished; run it again to do the rest (finished reports come back from the cache at once). The Results panel shows the details of 25 reports at a time, and its files are built when you click a download button.
+- The **Evaluation** page compares results with hand-labelled JSONs. Besides accuracy it gives, per field, the gold values found (recall), the model's values that are right (precision), and the counts of wrong, missed and invented values: a field that is empty in both files counts as correct for accuracy, so on mostly empty schemas accuracy alone looks better than the extraction is.
 - The ZIP output includes the prepared plaintext source used for each report as `*.source.txt`.
 
 ## Citation

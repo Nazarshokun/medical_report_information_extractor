@@ -225,9 +225,11 @@ Sidebar → **"OpenAI (ChatGPT)"** or **"Anthropic (Claude)"** → paste your AP
 
 1. Pick a provider + model in the sidebar (above).
 2. Keep the sample **instructions** (`config/instructions.txt`) and **schema**
-   (`config/schema.json`), or select another preset / upload your own.
-3. Paste a report, or upload one or more **`.txt` / `.pdf`** files (or reuse a
-   saved **OCR `.json`** to skip OCR).
+   (`config/schema.json`), or select another preset / upload your own. A built-in
+   schema preset selects its own instructions and the options it needs.
+3. Paste a report, or upload one or more **`.txt` / `.pdf`** files. A PDF OCR'd
+   before with the same settings is not OCR'd again: its text comes from
+   `ocr_cache/` (you can also upload a saved **OCR `.json`**).
 4. Run extraction → download the **CSV** and the **ZIP** of outputs.
 
 The extra pages (top-left menu) — **Schema builder**, **Instructions manager**,

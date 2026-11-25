@@ -26,7 +26,7 @@ EXTRACTOR_KEYS = frozenset({
     "long_doc_mode", "reason_first",
     "send_pdf_file", "pdf_input_mode", "ocr_languages", "native_text_min_chars", "vision_model",
     "instructions_preset", "instructions_text", "schema_preset", "schema_text",
-    "pasted_report", "save_ocr_reusable", "results_only_problems",
+    "pasted_report", "save_ocr_reusable", "reuse_saved_ocr", "results_only_problems",
 })
 # Unsaved work on the Schema builder and Instructions manager pages.
 PAGE_KEYS = frozenset({"sb_preset_name", "im_text", "im_name"})
