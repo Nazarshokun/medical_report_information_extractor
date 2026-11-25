@@ -9,9 +9,10 @@ PyMuPDF>=1.24.0
 ocrmac ; sys_platform == "darwin"
 
 # On-device Surya OCR (datalab-to/surya, Apache-2.0) — the recommended OCR, run
-# IN-PROCESS in this same env. A 650M model served by llama.cpp/Metal, ~3 GB, loaded
-# once and kept warm. Because Surya pins openai<2 + opencv wheels, run the WHOLE app
+# IN-PROCESS in this same env. Surya 2.5 (surya-ocr >= 0.23): a 689M model served by
+# llama.cpp/Metal (~1.4 GB download, ~4 GB in use), loaded once and kept warm; up to
+# 150 pages per PDF. Because Surya pins openai<2 + opencv wheels, run the WHOLE app
 # on Python 3.10-3.13 (NOT 3.14 — no opencv wheel there). One-time setup:
 #   brew install llama.cpp
-#   pip install surya-ocr          # into this same venv
+#   pip install "surya-ocr>=0.23"  # into this same venv
 # The "Surya OCR" PDF modes appear automatically once surya + llama-server exist.

@@ -26,6 +26,7 @@ CONFIG_DIR = Path(__file__).resolve().parent.parent / "config"
 # Presets shipped with the app: the Save button never overwrites these.
 BUILTIN_SCHEMAS = {
     "schema.json", "schema_fast.json", "schema_ukr.json", "schema_discharge.json", "schema_timeline.json",
+    "schema_lupia.json",
 }
 LEAF_TYPES = [
     "string", "number", "integer", "boolean",

@@ -1,0 +1,88 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "target_page": {
+      "type": ["integer", "null"],
+      "description": "The page to check, as given after TARGET PAGE in the instructions (1 = first page of the file). null if the instructions do not give a whole number."
+    },
+    "page_found": {
+      "type": "boolean",
+      "description": "true if the document has the target page: a '[Page N]' line with that number, or a PDF with at least that many pages."
+    },
+    "pages_in_document": {
+      "type": ["integer", "null"],
+      "description": "Highest page number in the document (the last '[Page N]' line, or the page count of the PDF)."
+    },
+    "page_description": {
+      "type": ["string", "null"],
+      "maxLength": 300,
+      "description": "One sentence in English on what the target page is, without the patient's name or date of birth. null when page_found is false."
+    },
+    "checks": {
+      "type": "array",
+      "maxItems": 50,
+      "description": "One entry per item of ITEMS TO CHECK, in the same order and with the same wording.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "item": {
+            "type": "string",
+            "description": "The item exactly as worded in ITEMS TO CHECK."
+          },
+          "present": {
+            "type": ["string", "null"],
+            "enum": ["yes", "no", "unclear", null],
+            "description": "yes = written on the target page with a value; no = absent, or only its label with nothing filled in; unclear = may be there but cannot be read or confirmed; null = target page not found."
+          },
+          "value_on_page": {
+            "type": ["string", "null"],
+            "maxLength": 300,
+            "description": "The value exactly as written on the target page, original language and format. Never the patient's name, initials or date of birth: write [NAME] or [DATE OF BIRTH] in their place. null unless present is 'yes' or 'unclear'."
+          },
+          "quote": {
+            "type": ["string", "null"],
+            "maxLength": 300,
+            "description": "The line(s) of the target page containing the item, copied character for character, except that the patient's name, initials and date of birth are replaced by [NAME] and [DATE OF BIRTH]. null when present is 'no' or null."
+          },
+          "found_on_other_pages": {
+            "type": "array",
+            "maxItems": 200,
+            "items": { "type": "integer" },
+            "description": "Numbers of the other pages where the item is written; empty if none."
+          },
+          "note": {
+            "type": ["string", "null"],
+            "maxLength": 200,
+            "description": "A few words when they help, e.g. 'label only, value blank', 'handwritten'; otherwise null."
+          }
+        },
+        "required": ["item", "present", "value_on_page", "quote", "found_on_other_pages", "note"]
+      }
+    },
+    "all_items_present": {
+      "type": ["boolean", "null"],
+      "description": "true only if every item is 'yes' on the target page; false otherwise; null when page_found is false."
+    },
+    "extraction_confidence": {
+      "type": ["string", "null"],
+      "enum": ["high", "medium", "low", null],
+      "description": "high = page text clear and every answer unambiguous; medium = some answers needed judgement; low = page text garbled, very short or hard to read."
+    },
+    "extraction_confidence_reason": {
+      "type": ["string", "null"],
+      "description": "One short sentence on why the confidence is what it is (or why the page was not found)."
+    }
+  },
+  "required": [
+    "target_page",
+    "page_found",
+    "pages_in_document",
+    "page_description",
+    "checks",
+    "all_items_present",
+    "extraction_confidence",
+    "extraction_confidence_reason"
+  ]
+}

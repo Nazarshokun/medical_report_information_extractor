@@ -22,7 +22,9 @@ EXTRACTOR_KEYS = frozenset({
     "model_filter", "model_select", "model_text",
     "json_mode", "temperature", "max_tokens_openai", "max_tokens_anthropic",
     "max_retries", "split_multi_report_files", "prescreen_skip",
-    "pdf_input_mode", "ocr_languages", "native_text_min_chars", "vision_model",
+    "request_timeout_min", "lms_manage", "lms_context", "lms_gpu_max", "lms_ttl_min",
+    "long_doc_mode", "reason_first",
+    "send_pdf_file", "pdf_input_mode", "ocr_languages", "native_text_min_chars", "vision_model",
     "instructions_preset", "instructions_text", "schema_preset", "schema_text",
     "pasted_report", "save_ocr_reusable", "results_only_problems",
 })

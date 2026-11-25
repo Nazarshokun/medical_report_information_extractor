@@ -1,0 +1,1539 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "x-redcap": {
+    "record_id_field": "record_id",
+    "record_ids": "numbered",
+    "exclude": [
+      "related_publications",
+      "not_extractable",
+      "c_quote"
+    ],
+    "rename": {
+      "extraction_confidence": "ai_conf",
+      "extraction_confidence_reason": "ai_conf_reason"
+    },
+    "date_fields": [],
+    "repeating": {
+      "scan_comparison": {
+        "array": "scan_comparison"
+      }
+    }
+  },
+  "properties": {
+    "first_author": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 300,
+      "description": "Publication: First author (surname). (e.g. Kim) Short English text. Surname only, as printed."
+    },
+    "pub_year": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "Publication: Year of publication. Whole number. The print or issue year when an online and a print year differ."
+    },
+    "title": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Publication: Title. English text."
+    },
+    "journal": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 300,
+      "description": "Publication: Journal. Short English text."
+    },
+    "doi": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 300,
+      "description": "Publication: DOI. (e.g. 10.1182/bloodadvances.2020001234) Short English text. Without the https://doi.org/ prefix. Null if the document prints none."
+    },
+    "pmid": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "Publication: PubMed ID (PMID). Whole number. Only if printed in the document."
+    },
+    "pub_type": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        2,
+        3,
+        4,
+        null
+      ],
+      "description": "Publication: Type of publication. Codes: 1 = Full-text article; 2 = Letter or research letter; 3 = Conference abstract; 4 = Other."
+    },
+    "histo_group": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        2,
+        3,
+        4,
+        null
+      ],
+      "description": "Publication: Histology group of the study. Codes: 1 = Nodal or mixed PTCL (PTCL-NOS, AITL / nodal TFH, ALCL, with or without other subtypes); 2 = Extranodal NK/T-cell lymphoma (ENKTL) only; 3 = One other subtype only (e.g. ALCL, AITL or EATL); 4 = Mixed T- and B-cell lymphoma cohort, with T-cell results reported separately. Judge from the histologies of the patients analysed."
+    },
+    "el_pop": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        0,
+        2,
+        null
+      ],
+      "description": "Publication: Patients have a mature T- or NK-cell lymphoma (WHO or ICC), or results for these patients are reported separately. Codes: 1 = Yes; 0 = No; 2 = Unclear. Judged from this paper only."
+    },
+    "el_pet": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        0,
+        2,
+        null
+      ],
+      "description": "Publication: FDG-PET or PET/CT was done at interim and/or at the end of first-line treatment. Codes: 1 = Yes; 0 = No; 2 = Unclear. Judged from this paper only."
+    },
+    "el_dich": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        0,
+        2,
+        null
+      ],
+      "description": "Publication: The scan result is reported as negative vs positive. Codes: 1 = Yes; 0 = No; 2 = Unclear. Judged from this paper only."
+    },
+    "el_out": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        0,
+        2,
+        null
+      ],
+      "description": "Publication: PFS / EFS or OS is reported by scan result (HR, survival curves or rates), or a 2x2 table of scan result vs progression or relapse can be built. Codes: 1 = Yes; 0 = No; 2 = Unclear. Judged from this paper only."
+    },
+    "design": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        null
+      ],
+      "description": "Study: Study design. Codes: 1 = Prospective trial, PET analysis planned in the protocol; 2 = Post-hoc analysis of a prospective trial; 3 = Prospective cohort or registry; 4 = Retrospective cohort; 5 = Other. Code 1 only when the trial protocol planned the PET analysis; an analysis of trial patients that the protocol did not plan is code 2."
+    },
+    "design_oth": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 300,
+      "description": "Study: Other design. Short English text. Fill only when [design] = '5'; null otherwise."
+    },
+    "trial_name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 300,
+      "description": "Study: Trial name or registration number. (e.g. ECHELON-2, NCT01777152) Short English text. Fill only when [design] = '1' or [design] = '2'; null otherwise."
+    },
+    "centres": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        2,
+        9,
+        null
+      ],
+      "description": "Study: Centres. Codes: 1 = Single centre; 2 = Multicentre; 9 = Not reported."
+    },
+    "n_centres": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "Study: Number of centres. Whole number. Fill only when [centres] = '2'; null otherwise."
+    },
+    "countries": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 300,
+      "description": "Study: Country or countries. Short English text."
+    },
+    "region": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        null
+      ],
+      "description": "Study: Region. Codes: 1 = East Asia (China, Japan, Korea, Taiwan); 2 = Other Asia; 3 = Europe; 4 = North America; 5 = Latin America; 6 = Multi-regional; 7 = Other. From the countries where patients were treated."
+    },
+    "enrol_start": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "Study: Enrolment period: first year. Whole number. Year the first patient was diagnosed, treated or enrolled."
+    },
+    "enrol_end": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "Study: Enrolment period: last year. Whole number. Year the last patient was diagnosed, treated or enrolled."
+    },
+    "n_total": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "Study: Patients in the study (total). Whole number. Patients included in the study's analysis, not the number screened."
+    },
+    "n_ipet": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "Study: Patients with an interim scan. Whole number. Printed number of patients with an evaluable interim scan."
+    },
+    "n_eot": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "Study: Patients with an end-of-treatment scan. Whole number. Printed number of patients with an evaluable end-of-treatment scan."
+    },
+    "age_med": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "Study: Age, median (years). Number."
+    },
+    "male_pct": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "Study: Male. (%, 0-100) Number. Only a percentage printed in the paper; never calculate it."
+    },
+    "stage34_pct": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "Study: Ann Arbor stage III-IV. (%, 0-100) Number. Only a percentage printed in the paper; never calculate it."
+    },
+    "ipi_pct": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "Study: IPI 3-5 (high-intermediate or high risk). (%, 0-100) Number. Only a percentage printed in the paper; never calculate it."
+    },
+    "who_class": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        2,
+        3,
+        4,
+        9,
+        null
+      ],
+      "description": "Study: Classification used. Codes: 1 = WHO 2001 or 2008; 2 = WHO 2016 (revised 4th edition); 3 = WHO 2022 (5th edition); 4 = ICC 2022; 9 = Not stated."
+    },
+    "h_nos": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "Study: PTCL, not otherwise specified. Whole number. Printed number of patients with this subtype. AITL and the other nodal T-follicular helper cell lymphomas go to h_aitl, ALCL without ALK status to h_alcl_unk, subtypes without a field of their own to h_oth."
+    },
+    "h_aitl": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "Study: AITL / nodal T-follicular helper cell lymphoma. Whole number. Printed number of patients with this subtype. AITL and the other nodal T-follicular helper cell lymphomas go to h_aitl, ALCL without ALK status to h_alcl_unk, subtypes without a field of their own to h_oth."
+    },
+    "h_alcl_pos": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "Study: ALCL, ALK-positive. Whole number. Printed number of patients with this subtype. AITL and the other nodal T-follicular helper cell lymphomas go to h_aitl, ALCL without ALK status to h_alcl_unk, subtypes without a field of their own to h_oth."
+    },
+    "h_alcl_neg": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "Study: ALCL, ALK-negative. Whole number. Printed number of patients with this subtype. AITL and the other nodal T-follicular helper cell lymphomas go to h_aitl, ALCL without ALK status to h_alcl_unk, subtypes without a field of their own to h_oth."
+    },
+    "h_alcl_unk": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "Study: ALCL, ALK status not reported. Whole number. Printed number of patients with this subtype. AITL and the other nodal T-follicular helper cell lymphomas go to h_aitl, ALCL without ALK status to h_alcl_unk, subtypes without a field of their own to h_oth."
+    },
+    "h_enktl": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "Study: Extranodal NK/T-cell lymphoma. Whole number. Printed number of patients with this subtype. AITL and the other nodal T-follicular helper cell lymphomas go to h_aitl, ALCL without ALK status to h_alcl_unk, subtypes without a field of their own to h_oth."
+    },
+    "h_eatl": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "Study: EATL or MEITL. Whole number. Printed number of patients with this subtype. AITL and the other nodal T-follicular helper cell lymphomas go to h_aitl, ALCL without ALK status to h_alcl_unk, subtypes without a field of their own to h_oth."
+    },
+    "h_hstcl": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "Study: Hepatosplenic T-cell lymphoma. Whole number. Printed number of patients with this subtype. AITL and the other nodal T-follicular helper cell lymphomas go to h_aitl, ALCL without ALK status to h_alcl_unk, subtypes without a field of their own to h_oth."
+    },
+    "h_atll": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "Study: Adult T-cell leukaemia/lymphoma. Whole number. Printed number of patients with this subtype. AITL and the other nodal T-follicular helper cell lymphomas go to h_aitl, ALCL without ALK status to h_alcl_unk, subtypes without a field of their own to h_oth."
+    },
+    "h_oth": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "Study: Other subtypes. Whole number. Printed number of patients with this subtype. AITL and the other nodal T-follicular helper cell lymphomas go to h_aitl, ALCL without ALK status to h_alcl_unk, subtypes without a field of their own to h_oth."
+    },
+    "h_oth_spec": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 300,
+      "description": "Study: Other subtypes: which. Short English text. Fill only when [h_oth] > 0; null otherwise."
+    },
+    "tx": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "type": "integer",
+        "enum": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ]
+      },
+      "description": "Study: First-line regimens used. List every code that applies: 1 = CHOP; 2 = CHOEP; 3 = Other CHOP-like (CHOP-14, EPOCH, ...); 4 = BV-CHP; 5 = Asparaginase-based (SMILE, AspaMetDex, P-GemOx, DDGP, GELOX, ...); 6 = Concurrent or sequential chemoradiotherapy (e.g. CCRT-VIPD, RT-DeVIC); 7 = Radiotherapy alone; 8 = Other. Every first-line regimen given to any patient in the study."
+    },
+    "tx_oth": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 300,
+      "description": "Study: Other regimens. Short English text. Fill only when [tx(8)] = '1'; null otherwise."
+    },
+    "rt_pct": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "Study: Patients who received radiotherapy in first line. (%, 0-100) Number. Only a percentage printed in the paper; never calculate it."
+    },
+    "asct": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        2,
+        0,
+        9,
+        null
+      ],
+      "description": "Study: Consolidation with autologous stem-cell transplantation (ASCT) in first remission. Codes: 1 = Yes, in part of the patients; 2 = Yes, planned for all eligible patients; 0 = No; 9 = Not reported."
+    },
+    "asct_pct": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "Study: Patients who received ASCT in first remission. (%, 0-100) Number. Only a percentage printed in the paper; never calculate it. Fill only when [asct] = '1' or [asct] = '2'; null otherwise."
+    },
+    "fu_med": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "Study: Follow-up, median (months). Number. Median follow-up in months. If the paper prints it in years, multiply by 12 and copy the printed text into fu_rng."
+    },
+    "fu_min": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "Study: Follow-up, minimum (months). (Shortest follow-up, or the lower end of the printed range; needed to estimate an HR from a curve) Number. Shortest follow-up in months, usually the lower end of the printed range; null when only an IQR is printed. Convert years to months as for fu_med."
+    },
+    "fu_max": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "Study: Follow-up, maximum (months). (Longest follow-up, or the upper end of the printed range) Number. Longest follow-up in months, usually the upper end of the printed range; null when only an IQR is printed. Convert years to months as for fu_med."
+    },
+    "fu_rng": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 300,
+      "description": "Study: Follow-up, range or IQR as reported. Short English text. Follow-up as printed, e.g. 'median 3.2 years (range 0.5-9.1)'."
+    },
+    "pfs_def": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Study: Definition of PFS / EFS as written in the paper. (Start and end points, events counted) English text. Copy the definition, e.g. 'from diagnosis to progression, relapse or death from any cause'."
+    },
+    "scan_bl": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        0,
+        9,
+        null
+      ],
+      "description": "Imaging: Baseline (staging) PET. Codes: 1 = Yes; 0 = No; 9 = Not reported. 9 when the paper does not say."
+    },
+    "scan_int": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        0,
+        9,
+        null
+      ],
+      "description": "Imaging: Interim PET analysed. Codes: 1 = Yes; 0 = No; 9 = Not reported."
+    },
+    "scan_eot": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        0,
+        9,
+        null
+      ],
+      "description": "Imaging: End-of-treatment PET analysed. Codes: 1 = Yes; 0 = No; 9 = Not reported."
+    },
+    "scanner": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        2,
+        3,
+        9,
+        null
+      ],
+      "description": "Imaging: Scanner. Codes: 1 = PET/CT; 2 = PET only; 3 = Both; 9 = Not reported."
+    },
+    "reader": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        2,
+        3,
+        9,
+        null
+      ],
+      "description": "Imaging: Who read the scans. Codes: 1 = Central review; 2 = Local (site) review; 3 = Local review with central adjudication; 9 = Not reported."
+    },
+    "blinded": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        0,
+        9,
+        null
+      ],
+      "description": "Imaging: Readers blinded to clinical data and outcome. Codes: 1 = Yes; 0 = No; 9 = Not reported."
+    },
+    "criteria": {
+      "type": "array",
+      "maxItems": 6,
+      "items": {
+        "type": "integer",
+        "enum": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          9
+        ]
+      },
+      "description": "Imaging: Criteria used anywhere in the paper. List every code that applies: 1 = Deauville 5-point scale (Lugano 2014); 2 = IHP 2007; 3 = Delta-SUVmax (% reduction from baseline); 4 = Other visual criterion; 5 = Other quantitative criterion; 9 = Not reported. Every criterion the paper uses to read any interim or end-of-treatment scan."
+    },
+    "pet_guided": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        9,
+        null
+      ],
+      "description": "Imaging: Did the scan results change treatment. Codes: 1 = No: treatment did not depend on the scans; 2 = Yes: after the interim scan; 3 = Yes: after the end-of-treatment scan (e.g. radiotherapy or ASCT for positive patients); 4 = Yes: after both scans; 5 = At the physician's discretion; 9 = Not reported. Whether treatment was changed because of an interim or end-of-treatment scan result, by the protocol or by the treating physicians."
+    },
+    "pet_guided_d": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Imaging: How did the results change treatment. English text. Fill only when [pet_guided] = '2' or [pet_guided] = '3' or [pet_guided] = '4' or [pet_guided] = '5'; null otherwise."
+    },
+    "scan_comparison": {
+      "type": "array",
+      "description": "One entry per comparison of PET-negative with PET-positive patients that the paper reports: per scan (interim or end of treatment), per population (whole cohort or a subgroup) and per definition of a positive scan. The unadjusted and the adjusted HR, and PFS and OS, of the same comparison go into the same entry. Empty when the paper reports no such comparison.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "c_scan": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "enum": [
+              1,
+              2,
+              null
+            ],
+            "description": "Comparison: Which scan does this comparison concern. Codes: 1 = Interim PET; 2 = End-of-treatment PET. 1 = a scan during first-line treatment. 2 = a scan after it: called end-of-treatment, post-therapy, post-treatment, final or end-of-induction PET; a scan after induction and before ASCT is code 2 with c_timing_e 3."
+          },
+          "c_label": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300,
+            "description": "Comparison: Short label for this comparison. (e.g. Whole cohort, Deauville 4-5 positive; or ALCL subgroup) Short English text. Short English label of the population and the definition of positive, e.g. 'Whole cohort, Deauville 4-5' or 'ALCL subgroup, Deauville 4-5'."
+          },
+          "c_primary": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "enum": [
+              0,
+              1,
+              null
+            ],
+            "description": "Comparison: Primary comparison of this study for this scan (pooled in the main analysis). (One per study and scan: the whole cohort, Deauville 4-5 positive if reported) 1 = yes, 0 = no. 1 for exactly one comparison per scan: the whole cohort, Deauville 4-5 positive if the paper reports it, otherwise the paper's main definition. 0 for every other comparison of that scan."
+          },
+          "c_pop": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "enum": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              null
+            ],
+            "description": "Comparison: Patients in this comparison. Codes: 1 = Whole cohort with an evaluable scan; 2 = Histology subgroup; 3 = Treatment-arm subgroup; 4 = Stage subgroup; 5 = Other subgroup."
+          },
+          "c_pop_d": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300,
+            "description": "Comparison: Which subgroup. Short English text. Fill only when [c_pop] <> '' and [c_pop] <> '1'; null otherwise."
+          },
+          "c_histo": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "enum": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              null
+            ],
+            "description": "Comparison: Histologies in this comparison. Codes: 1 = Mixed nodal PTCL (PTCL-NOS, AITL / nodal TFH, ALCL); 2 = Mixed, including ENKTL or other extranodal subtypes; 3 = PTCL-NOS only; 4 = AITL / nodal TFH only; 5 = ALCL only (ALK-positive and/or ALK-negative); 6 = ENKTL only; 7 = Other single subtype."
+          },
+          "c_timing_i": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "enum": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              null
+            ],
+            "description": "Comparison: Timing of the interim scan. Codes: 1 = After 1 cycle; 2 = After 2 cycles; 3 = After 3 cycles; 4 = After 4 cycles; 5 = After 2-4 cycles (varied within the study); 6 = Mid-treatment, number of cycles not stated; 7 = Other. Only for an interim scan (c_scan 1); null otherwise. Fill only when [c_scan] = '1'; null otherwise."
+          },
+          "c_timing_e": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "enum": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              null
+            ],
+            "description": "Comparison: Timing of the end-of-treatment scan. Codes: 1 = After the last chemotherapy cycle, before any consolidation; 2 = After all first-line treatment, including radiotherapy or chemoradiotherapy; 3 = After induction, before ASCT; 4 = After ASCT; 5 = Mixed or not specified; 6 = Other. Only for an end-of-treatment scan (c_scan 2); null otherwise. Fill only when [c_scan] = '2'; null otherwise."
+          },
+          "c_timing_oth": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300,
+            "description": "Comparison: Other timing. Short English text. Fill only when ([c_scan] = '1' and [c_timing_i] = '7') or ([c_scan] = '2' and [c_timing_e] = '6'); null otherwise."
+          },
+          "c_timing_wk": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Comparison: Interval from the end of treatment to the scan, median (weeks). Number. Weeks as printed. If the paper gives days or a range, leave null and write it in c_notes. Fill only when [c_scan] = '2'; null otherwise."
+          },
+          "c_crit": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "enum": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              null
+            ],
+            "description": "Comparison: Criterion used to call the scan positive. Codes: 1 = Deauville 5-point scale (Lugano 2014); 2 = IHP 2007 visual criteria; 3 = Delta-SUVmax (% reduction from baseline); 4 = Deauville combined with delta-SUVmax; 5 = Other visual criterion; 6 = Other quantitative criterion."
+          },
+          "c_ds_cut": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "enum": [
+              1,
+              2,
+              3,
+              4,
+              null
+            ],
+            "description": "Comparison: Deauville threshold. Codes: 1 = Positive = Deauville 4-5 (negative = 1-3); 2 = Positive = Deauville 3-5 (negative = 1-2); 3 = Positive = Deauville 5 only; 4 = Other split. Fill only when [c_crit] = '1' or [c_crit] = '4'; null otherwise."
+          },
+          "c_dsuv_cut": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Comparison: Delta-SUVmax cut-off (%). (Positive = reduction equal to or below this value, e.g. 66) Number. Fill only when [c_crit] = '3' or [c_crit] = '4'; null otherwise."
+          },
+          "c_crit_d": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300,
+            "description": "Comparison: Definition of positive, as written in the paper. (Required for 'Other'; useful for every comparison) Short English text. Copy the paper's definition of a positive scan."
+          },
+          "c_cut_data": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "enum": [
+              1,
+              0,
+              9,
+              null
+            ],
+            "description": "Comparison: Was the positivity threshold chosen from this study's own data. (Data-driven cut-offs overstate the HR; these comparisons are left out in a sensitivity analysis) Codes: 1 = Yes: derived from these patients (ROC curve, optimal or median cut-off); 0 = No: standard or set in advance (e.g. Deauville 4-5, a published delta-SUVmax cut-off); 9 = Not reported. 1 when the paper says the threshold was derived from its own patients: an ROC curve, an 'optimal' cut-off, the median or a value chosen to best separate outcomes. 0 for a standard scale (Deauville, IHP) or a cut-off taken from earlier studies or set in the protocol. 9 when the paper does not say where the cut-off came from."
+          },
+          "c_adapted": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "enum": [
+              1,
+              2,
+              3,
+              4,
+              9,
+              null
+            ],
+            "description": "Comparison: Did the result of this scan change treatment. Codes: 1 = No: same treatment whatever the result; 2 = Yes: PET-positive patients were escalated or switched (or given RT or ASCT); 3 = Yes: PET-negative patients were de-escalated; 4 = At the physician's discretion; 9 = Not reported. Whether the result of this scan changed treatment for the patients of this comparison."
+          },
+          "c_n": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Comparison: Patients in this comparison. Whole number. Printed number of patients with an evaluable scan in this comparison."
+          },
+          "c_n_neg": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Comparison: PET-negative patients. Whole number. Printed number of PET-negative patients."
+          },
+          "c_n_pos": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Comparison: PET-positive patients. Whole number. Printed number of PET-positive patients."
+          },
+          "c_pfs_type": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "enum": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              0,
+              null
+            ],
+            "description": "Comparison: Progression outcome reported by scan result. Codes: 1 = PFS; 2 = EFS; 3 = DFS or RFS; 4 = TTP or freedom from progression; 5 = Other; 0 = None reported by scan result. The progression outcome the paper reports by the result of this scan. 0 when none."
+          },
+          "c_pfs_type_o": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300,
+            "description": "Comparison: Other outcome: which. Short English text. Fill only when [c_pfs_type] = '5'; null otherwise."
+          },
+          "c_pfs_dir": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "enum": [
+              1,
+              2,
+              null
+            ],
+            "description": "Comparison: The PFS hazard ratios in the paper compare. Codes: 1 = PET-positive vs PET-negative (reference = negative; HR above 1 = worse for positive); 2 = PET-negative vs PET-positive (reference = positive; HR below 1 = better for negative). Which group the paper's PFS hazard ratios compare with which: 1 when the PET-positive group is compared with the PET-negative reference, 2 when the other way round. Copy the HRs as printed; never invert them. Fill only when [c_pfs_type] <> '' and [c_pfs_type] <> '0'; null otherwise."
+          },
+          "c_pfs_hr": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Comparison: PFS: unadjusted (univariable) HR, as printed. Number. Unadjusted (univariable) hazard ratio of PFS for this comparison, as printed. An HR whose adjustment the paper does not state goes here, with a note in c_notes. Fill only when [c_pfs_type] <> '' and [c_pfs_type] <> '0'; null otherwise."
+          },
+          "c_pfs_lo": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Comparison: 95% CI, lower limit. Number. Lower limit of the 95% CI of the unadjusted PFS HR, as printed. Fill only when [c_pfs_type] <> '' and [c_pfs_type] <> '0'; null otherwise."
+          },
+          "c_pfs_hi": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Comparison: 95% CI, upper limit. Number. Upper limit of the 95% CI of the unadjusted PFS HR, as printed. Fill only when [c_pfs_type] <> '' and [c_pfs_type] <> '0'; null otherwise."
+          },
+          "c_pfs_p": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300,
+            "description": "Comparison: p-value as printed. (e.g. 0.003 or <0.001) Short English text. P value of the unadjusted PFS HR as printed, e.g. '0.003' or '<0.001'. Fill only when [c_pfs_type] <> '' and [c_pfs_type] <> '0'; null otherwise."
+          },
+          "c_pfs_src": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "enum": [
+              1,
+              null
+            ],
+            "description": "Comparison: Source of this HR. Codes: 1 = Reported in the paper. 1 when the unadjusted PFS HR is printed in the paper; null otherwise. Fill only when ([c_pfs_type] <> '' and [c_pfs_type] <> '0') and ([c_pfs_hr] <> ''); null otherwise."
+          },
+          "c_pfs_ahr": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Comparison: PFS: adjusted (multivariable) HR, as printed. (Leave blank if no multivariable model includes the scan result) Number. Hazard ratio of PFS for this scan result from a multivariable model, as printed. Fill only when [c_pfs_type] <> '' and [c_pfs_type] <> '0'; null otherwise."
+          },
+          "c_pfs_alo": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Comparison: 95% CI, lower limit. Number. Lower limit of the 95% CI of the adjusted PFS HR, as printed. Fill only when ([c_pfs_type] <> '' and [c_pfs_type] <> '0') and ([c_pfs_ahr] <> ''); null otherwise."
+          },
+          "c_pfs_ahi": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Comparison: 95% CI, upper limit. Number. Upper limit of the 95% CI of the adjusted PFS HR, as printed. Fill only when ([c_pfs_type] <> '' and [c_pfs_type] <> '0') and ([c_pfs_ahr] <> ''); null otherwise."
+          },
+          "c_pfs_ap": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300,
+            "description": "Comparison: p-value as printed. Short English text. P value of the adjusted PFS HR as printed. Fill only when ([c_pfs_type] <> '' and [c_pfs_type] <> '0') and ([c_pfs_ahr] <> ''); null otherwise."
+          },
+          "c_pfs_acov": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300,
+            "description": "Comparison: Covariates in the model. (e.g. IPI, histology, ASCT) Short English text. The other variables in the multivariable model, as the paper names them, e.g. 'PIT score'. Fill only when ([c_pfs_type] <> '' and [c_pfs_type] <> '0') and ([c_pfs_ahr] <> ''); null otherwise."
+          },
+          "c_pfs_ev_neg": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Comparison: Patients with an event (progression, relapse or death), PET-negative patients. Whole number. Printed number of PET-negative patients with a PFS event. Numbers at risk under a curve are not events. Fill only when [c_pfs_type] <> '' and [c_pfs_type] <> '0'; null otherwise."
+          },
+          "c_pfs_ev_pos": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Comparison: Patients with an event (progression, relapse or death), PET-positive patients. Whole number. Printed number of PET-positive patients with a PFS event. Fill only when [c_pfs_type] <> '' and [c_pfs_type] <> '0'; null otherwise."
+          },
+          "c_pfs_tp": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "enum": [
+              12,
+              24,
+              36,
+              48,
+              60,
+              99,
+              null
+            ],
+            "description": "Comparison: Time point of the survival rates below. (Prefer 2 or 3 years if several are given) Codes: 12 = 1 year; 24 = 2 years; 36 = 3 years; 48 = 4 years; 60 = 5 years; 99 = Other. Time point of the PFS rates the paper prints for the two groups. Fill only when [c_pfs_type] <> '' and [c_pfs_type] <> '0'; null otherwise."
+          },
+          "c_pfs_tp_oth": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Comparison: Other time point (months). Number. Fill only when ([c_pfs_type] <> '' and [c_pfs_type] <> '0') and ([c_pfs_tp] = '99'); null otherwise."
+          },
+          "c_pfs_r_neg": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Comparison: PFS at that time point, PET-negative. (%, 0-100) Number. PFS of PET-negative patients at that time point, as printed. Only a percentage printed in the paper; never calculate it. Never read it off a curve. Fill only when [c_pfs_type] <> '' and [c_pfs_type] <> '0'; null otherwise."
+          },
+          "c_pfs_r_pos": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Comparison: PFS at that time point, PET-positive. (%, 0-100) Number. PFS of PET-positive patients at that time point, as printed. Only a percentage printed in the paper; never calculate it. Never read it off a curve. Fill only when [c_pfs_type] <> '' and [c_pfs_type] <> '0'; null otherwise."
+          },
+          "c_pfs_lrp": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300,
+            "description": "Comparison: Log-rank p-value as printed. Short English text. P value of the log-rank test comparing PFS of the two groups, as printed. Fill only when [c_pfs_type] <> '' and [c_pfs_type] <> '0'; null otherwise."
+          },
+          "c_pfs_km": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "enum": [
+              1,
+              2,
+              0,
+              null
+            ],
+            "description": "Comparison: Kaplan-Meier curve of PFS by scan result. Codes: 1 = Yes, with numbers at risk; 2 = Yes, without numbers at risk; 0 = No. Whether the paper shows a Kaplan-Meier curve of PFS by the result of this scan. Fill only when [c_pfs_type] <> '' and [c_pfs_type] <> '0'; null otherwise."
+          },
+          "c_pfs_kmfig": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300,
+            "description": "Comparison: Figure number and panel. (e.g. Fig. 2B) Short English text. Figure number and panel, e.g. 'Fig. 2B'. Fill only when ([c_pfs_type] <> '' and [c_pfs_type] <> '0') and ([c_pfs_km] = '1' or [c_pfs_km] = '2'); null otherwise."
+          },
+          "c_os_rep": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "enum": [
+              0,
+              1,
+              null
+            ],
+            "description": "Comparison: Overall survival reported by scan result. 1 = yes, 0 = no. 1 when overall survival is reported by the result of this scan (HR, rates, curve or P value)."
+          },
+          "c_os_dir": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "enum": [
+              1,
+              2,
+              null
+            ],
+            "description": "Comparison: The OS hazard ratios in the paper compare. Codes: 1 = PET-positive vs PET-negative (reference = negative; HR above 1 = worse for positive); 2 = PET-negative vs PET-positive (reference = positive; HR below 1 = better for negative). Which group the paper's OS hazard ratios compare with which: 1 when the PET-positive group is compared with the PET-negative reference, 2 when the other way round. Copy the HRs as printed; never invert them. Fill only when [c_os_rep] = '1'; null otherwise."
+          },
+          "c_os_hr": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Comparison: OS: unadjusted (univariable) HR, as printed. Number. Unadjusted (univariable) hazard ratio of OS for this comparison, as printed. An HR whose adjustment the paper does not state goes here, with a note in c_notes. Fill only when [c_os_rep] = '1'; null otherwise."
+          },
+          "c_os_lo": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Comparison: 95% CI, lower limit. Number. Lower limit of the 95% CI of the unadjusted OS HR, as printed. Fill only when [c_os_rep] = '1'; null otherwise."
+          },
+          "c_os_hi": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Comparison: 95% CI, upper limit. Number. Upper limit of the 95% CI of the unadjusted OS HR, as printed. Fill only when [c_os_rep] = '1'; null otherwise."
+          },
+          "c_os_p": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300,
+            "description": "Comparison: p-value as printed. (e.g. 0.003 or <0.001) Short English text. P value of the unadjusted OS HR as printed, e.g. '0.003' or '<0.001'. Fill only when [c_os_rep] = '1'; null otherwise."
+          },
+          "c_os_src": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "enum": [
+              1,
+              null
+            ],
+            "description": "Comparison: Source of this HR. Codes: 1 = Reported in the paper. 1 when the unadjusted OS HR is printed in the paper; null otherwise. Fill only when ([c_os_rep] = '1') and ([c_os_hr] <> ''); null otherwise."
+          },
+          "c_os_ahr": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Comparison: OS: adjusted (multivariable) HR, as printed. (Leave blank if no multivariable model includes the scan result) Number. Hazard ratio of OS for this scan result from a multivariable model, as printed. Fill only when [c_os_rep] = '1'; null otherwise."
+          },
+          "c_os_alo": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Comparison: 95% CI, lower limit. Number. Lower limit of the 95% CI of the adjusted OS HR, as printed. Fill only when ([c_os_rep] = '1') and ([c_os_ahr] <> ''); null otherwise."
+          },
+          "c_os_ahi": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Comparison: 95% CI, upper limit. Number. Upper limit of the 95% CI of the adjusted OS HR, as printed. Fill only when ([c_os_rep] = '1') and ([c_os_ahr] <> ''); null otherwise."
+          },
+          "c_os_ap": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300,
+            "description": "Comparison: p-value as printed. Short English text. P value of the adjusted OS HR as printed. Fill only when ([c_os_rep] = '1') and ([c_os_ahr] <> ''); null otherwise."
+          },
+          "c_os_acov": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300,
+            "description": "Comparison: Covariates in the model. (e.g. IPI, histology, ASCT) Short English text. The other variables in the multivariable model, as the paper names them, e.g. 'PIT score'. Fill only when ([c_os_rep] = '1') and ([c_os_ahr] <> ''); null otherwise."
+          },
+          "c_os_ev_neg": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Comparison: Deaths, PET-negative patients. Whole number. Printed number of PET-negative patients with a OS event. Numbers at risk under a curve are not events. Fill only when [c_os_rep] = '1'; null otherwise."
+          },
+          "c_os_ev_pos": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Comparison: Deaths, PET-positive patients. Whole number. Printed number of PET-positive patients with a OS event. Fill only when [c_os_rep] = '1'; null otherwise."
+          },
+          "c_os_tp": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "enum": [
+              12,
+              24,
+              36,
+              48,
+              60,
+              99,
+              null
+            ],
+            "description": "Comparison: Time point of the survival rates below. (Prefer 2 or 3 years if several are given) Codes: 12 = 1 year; 24 = 2 years; 36 = 3 years; 48 = 4 years; 60 = 5 years; 99 = Other. Time point of the OS rates the paper prints for the two groups. Fill only when [c_os_rep] = '1'; null otherwise."
+          },
+          "c_os_tp_oth": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Comparison: Other time point (months). Number. Fill only when ([c_os_rep] = '1') and ([c_os_tp] = '99'); null otherwise."
+          },
+          "c_os_r_neg": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Comparison: OS at that time point, PET-negative. (%, 0-100) Number. OS of PET-negative patients at that time point, as printed. Only a percentage printed in the paper; never calculate it. Never read it off a curve. Fill only when [c_os_rep] = '1'; null otherwise."
+          },
+          "c_os_r_pos": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Comparison: OS at that time point, PET-positive. (%, 0-100) Number. OS of PET-positive patients at that time point, as printed. Only a percentage printed in the paper; never calculate it. Never read it off a curve. Fill only when [c_os_rep] = '1'; null otherwise."
+          },
+          "c_os_lrp": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300,
+            "description": "Comparison: Log-rank p-value as printed. Short English text. P value of the log-rank test comparing OS of the two groups, as printed. Fill only when [c_os_rep] = '1'; null otherwise."
+          },
+          "c_os_km": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "enum": [
+              1,
+              2,
+              0,
+              null
+            ],
+            "description": "Comparison: Kaplan-Meier curve of OS by scan result. Codes: 1 = Yes, with numbers at risk; 2 = Yes, without numbers at risk; 0 = No. Whether the paper shows a Kaplan-Meier curve of OS by the result of this scan. Fill only when [c_os_rep] = '1'; null otherwise."
+          },
+          "c_os_kmfig": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300,
+            "description": "Comparison: Figure number and panel. (e.g. Fig. 2B) Short English text. Figure number and panel, e.g. 'Fig. 2B'. Fill only when ([c_os_rep] = '1') and ([c_os_km] = '1' or [c_os_km] = '2'); null otherwise."
+          },
+          "c_tt_rep": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "enum": [
+              1,
+              2,
+              0,
+              null
+            ],
+            "description": "Comparison: Can a 2x2 table of scan result vs progression or relapse be built. Codes: 1 = Yes: the counts are given or can be derived; 2 = Only sensitivity, specificity, PPV or NPV (%) are given; 0 = No. 1 when the paper prints the four counts, or prints counts from which they follow by adding or subtracting (for example events and group sizes: true positive = events among PET-positive, false positive = PET-positive minus those events). 2 when it prints only sensitivity, specificity, PPV or NPV. Say in c_notes how the counts were obtained."
+          },
+          "c_tt_ev": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300,
+            "description": "Comparison: Event counted. (e.g. progression, relapse or death) Short English text. The event the counts refer to, e.g. 'progression, relapse or death'. Fill only when [c_tt_rep] = '1' or [c_tt_rep] = '2'; null otherwise."
+          },
+          "c_tt_win": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "enum": [
+              12,
+              24,
+              36,
+              60,
+              0,
+              99,
+              null
+            ],
+            "description": "Comparison: Time window in which the event is counted. Codes: 12 = Within 1 year; 24 = Within 2 years; 36 = Within 3 years; 60 = Within 5 years; 0 = Whole follow-up; 99 = Other. The period in which the events of the 2x2 table were counted: a stated landmark (e.g. 'within 2 years'), or 0 when the counts cover the whole follow-up, as when they are the events of the survival analysis. Fill only when [c_tt_rep] = '1' or [c_tt_rep] = '2'; null otherwise."
+          },
+          "c_tt_win_oth": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Comparison: Other time window (months). Number. Fill only when [c_tt_win] = '99'; null otherwise."
+          },
+          "c_tt_tp": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Comparison: PET-positive with an event (true positive). Whole number. Fill only when [c_tt_rep] = '1'; null otherwise."
+          },
+          "c_tt_fp": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Comparison: PET-positive without an event (false positive). Whole number. Fill only when [c_tt_rep] = '1'; null otherwise."
+          },
+          "c_tt_fn": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Comparison: PET-negative with an event (false negative). Whole number. Fill only when [c_tt_rep] = '1'; null otherwise."
+          },
+          "c_tt_tn": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Comparison: PET-negative without an event (true negative). Whole number. Fill only when [c_tt_rep] = '1'; null otherwise."
+          },
+          "c_sens_r": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Comparison: Sensitivity as reported. (%, 0-100) Number. Only a percentage printed in the paper; never calculate it. Fill only when [c_tt_rep] = '2'; null otherwise."
+          },
+          "c_spec_r": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Comparison: Specificity as reported. (%, 0-100) Number. Only a percentage printed in the paper; never calculate it. Fill only when [c_tt_rep] = '2'; null otherwise."
+          },
+          "c_ppv_r": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Comparison: Positive predictive value as reported. (%, 0-100) Number. Only a percentage printed in the paper; never calculate it. Fill only when [c_tt_rep] = '2'; null otherwise."
+          },
+          "c_npv_r": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Comparison: Negative predictive value as reported. (%, 0-100) Number. Only a percentage printed in the paper; never calculate it. Fill only when [c_tt_rep] = '2'; null otherwise."
+          },
+          "c_source": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300,
+            "description": "Comparison: Source in the paper. (Tables, figures and pages used for this comparison) Short English text. Table, figure or section with the page, e.g. 'Table 3, page 6'."
+          },
+          "c_notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Comparison: Notes. English text. Anything a reviewer must know: an HR whose adjustment is not stated, numbers that disagree between places, counts derived by adding or subtracting, direction unclear."
+          },
+          "c_quote": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The words and numbers of the paper that hold this comparison's HRs, counts and rates, copied exactly: the sentences, or the table rows with their labels (cells separated by spaces), joined by ' | '."
+          }
+        },
+        "required": [
+          "c_scan",
+          "c_label",
+          "c_primary",
+          "c_pop",
+          "c_pop_d",
+          "c_histo",
+          "c_timing_i",
+          "c_timing_e",
+          "c_timing_oth",
+          "c_timing_wk",
+          "c_crit",
+          "c_ds_cut",
+          "c_dsuv_cut",
+          "c_crit_d",
+          "c_cut_data",
+          "c_adapted",
+          "c_n",
+          "c_n_neg",
+          "c_n_pos",
+          "c_pfs_type",
+          "c_pfs_type_o",
+          "c_pfs_dir",
+          "c_pfs_hr",
+          "c_pfs_lo",
+          "c_pfs_hi",
+          "c_pfs_p",
+          "c_pfs_src",
+          "c_pfs_ahr",
+          "c_pfs_alo",
+          "c_pfs_ahi",
+          "c_pfs_ap",
+          "c_pfs_acov",
+          "c_pfs_ev_neg",
+          "c_pfs_ev_pos",
+          "c_pfs_tp",
+          "c_pfs_tp_oth",
+          "c_pfs_r_neg",
+          "c_pfs_r_pos",
+          "c_pfs_lrp",
+          "c_pfs_km",
+          "c_pfs_kmfig",
+          "c_os_rep",
+          "c_os_dir",
+          "c_os_hr",
+          "c_os_lo",
+          "c_os_hi",
+          "c_os_p",
+          "c_os_src",
+          "c_os_ahr",
+          "c_os_alo",
+          "c_os_ahi",
+          "c_os_ap",
+          "c_os_acov",
+          "c_os_ev_neg",
+          "c_os_ev_pos",
+          "c_os_tp",
+          "c_os_tp_oth",
+          "c_os_r_neg",
+          "c_os_r_pos",
+          "c_os_lrp",
+          "c_os_km",
+          "c_os_kmfig",
+          "c_tt_rep",
+          "c_tt_ev",
+          "c_tt_win",
+          "c_tt_win_oth",
+          "c_tt_tp",
+          "c_tt_fp",
+          "c_tt_fn",
+          "c_tt_tn",
+          "c_sens_r",
+          "c_spec_r",
+          "c_ppv_r",
+          "c_npv_r",
+          "c_source",
+          "c_notes",
+          "c_quote"
+        ]
+      }
+    },
+    "q1_sup": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Risk-of-bias facts: Support for judgement: study participation. English text. Facts the paper states on study participation: source population, consecutive or selected patients, inclusion and exclusion criteria, how many treated patients had no evaluable scan. No judgement."
+    },
+    "q2_sup": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Risk-of-bias facts: Support for judgement: study attrition. English text. Facts on attrition: patients with a scan who were lost to follow-up or left out of the analysis, with numbers and reasons. No judgement."
+    },
+    "q3_sup": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Risk-of-bias facts: Support for judgement: prognostic factor measurement (pet). English text. Facts on how the scans were done and read: timing, criteria and thresholds, whether they were set before the analysis or chosen from the data (e.g. ROC-derived cut-off), blinding, central or double reading. No judgement."
+    },
+    "q4_sup": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Risk-of-bias facts: Support for judgement: outcome measurement. English text. Facts on the outcomes: definitions of PFS and OS, length and completeness of follow-up, whether progression was confirmed by biopsy or imaging. No judgement."
+    },
+    "q5_sup": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Risk-of-bias facts: Support for judgement: study confounding. English text. Facts on confounding: which prognostic factors (IPI, PIT, histology, stage, treatment, ASCT) were measured and adjusted for, and whether scan results changed treatment. No judgement."
+    },
+    "q6_sup": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Risk-of-bias facts: Support for judgement: statistical analysis and reporting. English text. Facts on the analysis and reporting: statistical methods, number of events, whether all scans, outcomes and subgroups studied are reported. No judgement."
+    },
+    "related_publications": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Earlier, companion or later publications on the same patients that the paper mentions (for example the main report of the same trial or an update of the same cohort), with their reference number, so that a reviewer can check for overlapping cohorts. Null if none."
+    },
+    "not_extractable": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Interim or end-of-treatment results the paper studied but that could not be entered, and why: shown only as a curve, given only as 'not significant', combined patterns of the two scans (e.g. interim-positive and end-of-treatment-negative), a Deauville score not split into negative and positive, a table that could not be read. Null if none."
+    },
+    "extraction_confidence": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "high",
+        "medium",
+        "low",
+        null
+      ],
+      "description": "Confidence that the comparisons are correct and complete: 'high' = every number comes from a clearly labelled table or sentence; 'medium' = a table row had to be rebuilt or the adjustment or timing of an HR is unclear; 'low' = text garbled, a table could not be rebuilt, or the direction of an HR is unclear."
+    },
+    "extraction_confidence_reason": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "One or two sentences for the reviewer who checks this paper against the registry: what made the extraction hard and where (the table, comparison or hazard ratio to check first, and why), or what made it easy."
+    }
+  },
+  "required": [
+    "first_author",
+    "pub_year",
+    "title",
+    "journal",
+    "doi",
+    "pmid",
+    "pub_type",
+    "histo_group",
+    "el_pop",
+    "el_pet",
+    "el_dich",
+    "el_out",
+    "design",
+    "design_oth",
+    "trial_name",
+    "centres",
+    "n_centres",
+    "countries",
+    "region",
+    "enrol_start",
+    "enrol_end",
+    "n_total",
+    "n_ipet",
+    "n_eot",
+    "age_med",
+    "male_pct",
+    "stage34_pct",
+    "ipi_pct",
+    "who_class",
+    "h_nos",
+    "h_aitl",
+    "h_alcl_pos",
+    "h_alcl_neg",
+    "h_alcl_unk",
+    "h_enktl",
+    "h_eatl",
+    "h_hstcl",
+    "h_atll",
+    "h_oth",
+    "h_oth_spec",
+    "tx",
+    "tx_oth",
+    "rt_pct",
+    "asct",
+    "asct_pct",
+    "fu_med",
+    "fu_min",
+    "fu_max",
+    "fu_rng",
+    "pfs_def",
+    "scan_bl",
+    "scan_int",
+    "scan_eot",
+    "scanner",
+    "reader",
+    "blinded",
+    "criteria",
+    "pet_guided",
+    "pet_guided_d",
+    "scan_comparison",
+    "q1_sup",
+    "q2_sup",
+    "q3_sup",
+    "q4_sup",
+    "q5_sup",
+    "q6_sup",
+    "related_publications",
+    "not_extractable",
+    "extraction_confidence",
+    "extraction_confidence_reason"
+  ]
+}

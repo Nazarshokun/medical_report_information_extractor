@@ -1,0 +1,2243 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "record_id_from_source_name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The study record ID in the source filename: three digits followed by LUPIAE, for example 050LUPIAE. null if the filename has none."
+    },
+    "pages_in_document": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "Highest page number in the document (the last '[Page N]' line, or the page count of the PDF)."
+    },
+    "rgssrelreffl": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "enum": [
+            1,
+            2
+          ]
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Registration: Patient with initial diagnosis of FL, refractory/relapsed/transformed after first line therapy. Its value in the document. Codes: 1 = Yes; 2 = No. 1 when the document states a follicular lymphoma that relapsed, progressed, was refractory or transformed. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "rgssrelreffl__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page rgssrelreffl was taken from: N of its '[Page N]' line (1 = first page of the file). null when rgssrelreffl is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "rgssage": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "enum": [
+            1,
+            2
+          ]
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Registration: Age over 18. Its value in the document. Codes: 1 = Yes; 2 = No. 1 when the age written is 18 or more, the document says the patient is an adult, or a date of birth shows it; 2 when under 18. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "rgssage__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page rgssage was taken from: N of its '[Page N]' line (1 = first page of the file). null when rgssage is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "gender": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "enum": [
+            1,
+            2
+          ]
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Registration: Gender. Its value in the document. Codes: 1 = male; 2 = female. As the document states it, or as the words used for the patient show it (хворий / больной / поступив = male; хвора / больная / поступила = female). NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "gender__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page gender was taken from: N of its '[Page N]' line (1 = first page of the file). null when gender is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "rgssicsigdate": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^(NI|\\d{4}(-\\d{2}(-\\d{2})?)?)$",
+      "description": "Registration: Date of informed consent signature. Its value in the document. Date as YYYY-MM-DD; YYYY-MM or YYYY when the document gives only the month and year, or only the year. Only the date the LUPIAE informed consent was signed; other consents do not count. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "rgssicsigdate__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page rgssicsigdate was taken from: N of its '[Page N]' line (1 = first page of the file). null when rgssicsigdate is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "indidiagnbiopsydate": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^(NI|\\d{4}(-\\d{2}(-\\d{2})?)?)$",
+      "description": "Diagnosis: Diagnostic Biopsy Date. Its value in the document. Date as YYYY-MM-DD; YYYY-MM or YYYY when the document gives only the month and year, or only the year. Date of the biopsy that established the first diagnosis of follicular lymphoma. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "indidiagnbiopsydate__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page indidiagnbiopsydate was taken from: N of its '[Page N]' line (1 = first page of the file). null when indidiagnbiopsydate is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "indihistology": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "enum": [
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Diagnosis: Histologic Diagnosis. Its value in the document. Codes: 1 = Follicular Lymphoma; 2 = In situ follicular neoplasia; 3 = Duodenal-type follicular lymphoma; 4 = Testicular follicular lymphoma. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "indihistology__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page indihistology was taken from: N of its '[Page N]' line (1 = first page of the file). null when indihistology is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "indihistgrade": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "enum": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Diagnosis: Histologic Grade. Its value in the document. Codes: 1 = 1-2; 2 = 3a; 3 = NA. Grade as written: 1, 2 or 1-2 is code 1; 3A is code 2. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "indihistgrade__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page indihistgrade was taken from: N of its '[Page N]' line (1 = first page of the file). null when indihistgrade is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "indiecogps": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "enum": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Diagnosis: ECOG Performance Status. Its value in the document. Codes: 1 = 0; 2 = 1; 3 = 2; 4 = 3; 5 = 4. The code is the ECOG value plus one (ECOG 0 is code 1, ECOG 1 is code 2). NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "indiecogps__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page indiecogps was taken from: N of its '[Page N]' line (1 = first page of the file). null when indiecogps is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "indisymtopsb": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "enum": [
+            1,
+            2
+          ]
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Diagnosis: Systemic B symptoms. Its value in the document. Codes: 1 = Yes; 2 = No. Also when the document says there are no B symptoms (then the code for No). NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "indisymtopsb__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page indisymtopsb was taken from: N of its '[Page N]' line (1 = first page of the file). null when indisymtopsb is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "prspflipiz": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "enum": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Diagnosis (prognostic score): FLIPI. Its value in the document. Codes: 0 = 0; 1 = 1; 2 = 2; 3 = 3; 4 = 4; 5 = 5; 6 = NA. The FLIPI score (0-5). A risk group without the score is not a score: leave the value null, give the page of the risk group, and name the field in extraction_confidence_reason. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "prspflipiz__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page prspflipiz was taken from: N of its '[Page N]' line (1 = first page of the file). null when prspflipiz is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "labldate": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^(NI|\\d{4}(-\\d{2}(-\\d{2})?)?)$",
+      "description": "Laboratory at diagnosis: Date Laboratory Examination. Its value in the document. Date as YYYY-MM-DD; YYYY-MM or YYYY when the document gives only the month and year, or only the year. Date of the laboratory examination the values of this form come from: the last one before first-line therapy started, at the diagnosis of follicular lymphoma. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "labldate__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page labldate was taken from: N of its '[Page N]' line (1 = first page of the file). null when labldate is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "lablhemoglobinval": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "enum": [
+            1,
+            2
+          ]
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Laboratory at diagnosis: Hemoglobin. Its value in the document. Codes: 1 = g/dl; 2 = mmol/L. 1 for g/dl or g/L, 2 for mmol/L. NI when the document says hemoglobin was not measured; the two hemoglobin values then stay null. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "lablhemoglobinval__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page lablhemoglobinval was taken from: N of its '[Page N]' line (1 = first page of the file). null when lablhemoglobinval is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "lablhemoglobingdl": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Laboratory at diagnosis: Value (g/dl). Its value in the document. Number, without the unit. Hemoglobin in g/dl. A value in g/L is divided by 10 (125 g/L is 12.5). null when hemoglobin is given only in mmol/L. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "lablhemoglobingdl__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page lablhemoglobingdl was taken from: N of its '[Page N]' line (1 = first page of the file). null when lablhemoglobingdl is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "lablhemoglobinmmol": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Laboratory at diagnosis: Value (mmol/L). Its value in the document. Number, without the unit. Hemoglobin in mmol/L. null when hemoglobin is given in g/dl or g/L. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "lablhemoglobinmmol__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page lablhemoglobinmmol was taken from: N of its '[Page N]' line (1 = first page of the file). null when lablhemoglobinmmol is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "lablwbc": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Laboratory at diagnosis: WBC 10^3/mm^3. Its value in the document. Number, without the unit. Leukocytes in 10^3/mm3, the same number as 10^9/L. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "lablwbc__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page lablwbc was taken from: N of its '[Page N]' line (1 = first page of the file). null when lablwbc is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "lablplateles": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Laboratory at diagnosis: Platelets 10^3/mm^3. Its value in the document. Number, without the unit. Platelets in 10^3/mm3, the same number as 10^9/L. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "lablplateles__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page lablplateles was taken from: N of its '[Page N]' line (1 = first page of the file). null when lablplateles is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "lablldh": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Laboratory at diagnosis: LDH U/L. Its value in the document. Number, without the unit. LDH in U/L. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "lablldh__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page lablldh was taken from: N of its '[Page N]' line (1 = first page of the file). null when lablldh is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "lablldhratio": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Laboratory at diagnosis: LDH - Upper Normal Limit U/L. Its value in the document. Number, without the unit. Upper limit of normal of LDH in U/L, from the reference range printed with the value ('135-225' gives 225). null when LDH itself is not given. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "lablldhratio__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page lablldhratio was taken from: N of its '[Page N]' line (1 = first page of the file). null when lablldhratio is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "stgsdateassess": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^(NI|\\d{4}(-\\d{2}(-\\d{2})?)?)$",
+      "description": "Staging at diagnosis: Date of staging/restaging assessment. Its value in the document. Date as YYYY-MM-DD; YYYY-MM or YYYY when the document gives only the month and year, or only the year. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "stgsdateassess__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page stgsdateassess was taken from: N of its '[Page N]' line (1 = first page of the file). null when stgsdateassess is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "stgslymphinv": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "enum": [
+            1,
+            0
+          ]
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Staging at diagnosis: Were lymph nodes involved. Its value in the document. Codes: 1 = Yes; 0 = No. Also when the document says a structure is not involved (then the code for No). NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "stgslymphinv__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page stgslymphinv was taken from: N of its '[Page N]' line (1 = first page of the file). null when stgslymphinv is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "stgssitesinv": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Staging at diagnosis: Were extranodal sites involved ? (excluding bone marrow, liver and spleen). Its value in the document. 1 = yes, 0 = no. Also when the document says a structure is not involved (then the code for No). NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "stgssitesinv__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page stgssitesinv was taken from: N of its '[Page N]' line (1 = first page of the file). null when stgssitesinv is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "stgsbmbiopsy": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "enum": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Staging at diagnosis: Bone marrow biopsy. Its value in the document. Codes: 1 = Positive; 2 = Negative; 3 = Not done. Also when the document says a structure is not involved (then the code for No). A biopsy that was not done is 3, not NI. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "stgsbmbiopsy__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page stgsbmbiopsy was taken from: N of its '[Page N]' line (1 = first page of the file). null when stgsbmbiopsy is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "stgsbulkyyn": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Staging at diagnosis: Bulky Disease ( > 7 cm only ). Its value in the document. 1 = yes, 0 = no. 1 when a node or mass larger than 7 cm is reported or the document says bulky; 0 when the largest lesion is given and is 7 cm or smaller. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "stgsbulkyyn__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page stgsbulkyyn was taken from: N of its '[Page N]' line (1 = first page of the file). null when stgsbulkyyn is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "stgssplinv": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Staging at diagnosis: Was splenic involvement detected. Its value in the document. 1 = yes, 0 = no. Also when the document says a structure is not involved (then the code for No). NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "stgssplinv__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page stgssplinv was taken from: N of its '[Page N]' line (1 = first page of the file). null when stgssplinv is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "stgsliverinv": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Staging at diagnosis: Was liver involvement detected. Its value in the document. 1 = yes, 0 = no. Also when the document says a structure is not involved (then the code for No). NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "stgsliverinv__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page stgsliverinv was taken from: N of its '[Page N]' line (1 = first page of the file). null when stgsliverinv is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "stgsannarborstage": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "enum": [
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Staging at diagnosis: Ann Arbor Stage. Its value in the document. Codes: 1 = I; 2 = II; 3 = III; 4 = IV. Roman numeral stage; ignore the letters A, B, E, S and X. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "stgsannarborstage__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page stgsannarborstage was taken from: N of its '[Page N]' line (1 = first page of the file). null when stgsannarborstage is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "fltfcither": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "enum": [
+            1,
+            2
+          ]
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "First line: (Chemo-)Immunotherapy. Its value in the document. Codes: 1 = Yes; 2 = No. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "fltfcither__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page fltfcither was taken from: N of its '[Page N]' line (1 = first page of the file). null when fltfcither is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "fltftypether": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "enum": [
+            1,
+            2,
+            3,
+            4,
+            6,
+            7,
+            8,
+            5
+          ]
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "First line: Type of Therapy. Its value in the document. Codes: 1 = R-CHOP; 2 = R-CVP; 3 = R-bendamustine; 4 = R monotherapy; 6 = Obinutuzumab + CVP; 7 = Obinutuzumab + CHOP; 8 = Obinutuzumab + Bendamustine; 5 = Other (specify). The regimen as named. Use 5 for any regimen not listed and name it in fltftypetherspec. null unless first-line (chemo-)immunotherapy was given. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "fltftypether__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page fltftypether was taken from: N of its '[Page N]' line (1 = first page of the file). null when fltftypether is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "fltftypetherspec": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 200,
+      "description": "First line: Specify. Its value in the document. Short text, as named in the document. The name of the first-line regimen, when fltftypether is 5 (other). NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "fltftypetherspec__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page fltftypetherspec was taken from: N of its '[Page N]' line (1 = first page of the file). null when fltftypetherspec is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "fltfstartd": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^(NI|\\d{4}(-\\d{2}(-\\d{2})?)?)$",
+      "description": "First line: Start date of first-line therapy. Its value in the document. Date as YYYY-MM-DD; YYYY-MM or YYYY when the document gives only the month and year, or only the year. The first day of the first cycle of first-line therapy. null unless first-line (chemo-)immunotherapy was given. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "fltfstartd__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page fltfstartd was taken from: N of its '[Page N]' line (1 = first page of the file). null when fltfstartd is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "fltfendd": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^(NI|\\d{4}(-\\d{2}(-\\d{2})?)?)$",
+      "description": "First line: End date of first-line therapy. Its value in the document. Date as YYYY-MM-DD; YYYY-MM or YYYY when the document gives only the month and year, or only the year. The last day of the last cycle of first-line induction. Maintenance and radiotherapy have their own fields and do not move this date. null while induction is still being given. null unless first-line (chemo-)immunotherapy was given and has ended. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "fltfendd__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page fltfendd was taken from: N of its '[Page N]' line (1 = first page of the file). null when fltfendd is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "fltfmainten": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "enum": [
+            1,
+            2
+          ]
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "First line: Was Maintenance perfomed. Its value in the document. Codes: 1 = Yes; 2 = No. 1 when anti-CD20 maintenance (rituximab or obinutuzumab every two or three months, підтримуюча терапія) followed first-line induction. null unless first-line (chemo-)immunotherapy was given. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "fltfmainten__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page fltfmainten was taken from: N of its '[Page N]' line (1 = first page of the file). null when fltfmainten is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "fltfradiot": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "enum": [
+            1,
+            2
+          ]
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "First line: Radiotherapy. Its value in the document. Codes: 1 = Yes; 2 = No. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "fltfradiot__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page fltfradiot was taken from: N of its '[Page N]' line (1 = first page of the file). null when fltfradiot is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "fltfclinrespass": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "enum": [
+            1,
+            2
+          ]
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "First line: Response Assessment. Its value in the document. Codes: 1 = Assessed; 2 = Not Assessed. 1 when the document reports a response to first-line therapy. A response that was not assessed is 2, not NI. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "fltfclinrespass__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page fltfclinrespass was taken from: N of its '[Page N]' line (1 = first page of the file). null when fltfclinrespass is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "fltfclinresp": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "enum": [
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "First line: Clinical Response. Its value in the document. Codes: 1 = CR; 2 = PR; 3 = SD; 4 = PD. Response at the end of first-line therapy, as stated in the document. The response to first-line therapy (CR, PR, SD, PD or words for them). null unless the response to first-line therapy was assessed. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "fltfclinresp__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page fltfclinresp was taken from: N of its '[Page N]' line (1 = first page of the file). null when fltfclinresp is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "rlprrefevent": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "enum": [
+            1,
+            2
+          ]
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Relapse: Type of event. Its value in the document. Codes: 1 = Relapse; 2 = Progression. As the document names the event (рецидив = relapse, прогресування = progression); when it does not name it, 1 after a complete response, 2 after a partial response or stable disease or during therapy. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "rlprrefevent__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page rlprrefevent was taken from: N of its '[Page N]' line (1 = first page of the file). null when rlprrefevent is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "rlprprevious": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "enum": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Relapse: Did the event occurr during the previous treatment. Its value in the document. Codes: 1 = Yes, during induction therapy; 2 = Yes, during maintenance therapy; 3 = No. 1 when the event was found while first-line induction was still being given; 2 during first-line maintenance; 3 after first-line therapy had ended. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "rlprprevious__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page rlprprevious was taken from: N of its '[Page N]' line (1 = first page of the file). null when rlprprevious is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "rlprdate": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^(NI|\\d{4}(-\\d{2}(-\\d{2})?)?)$",
+      "description": "Relapse: Date of Initial signs/symptoms of relapse/progression. Its value in the document. Date as YYYY-MM-DD; YYYY-MM or YYYY when the document gives only the month and year, or only the year. Date the first relapse or progression after first-line therapy was found. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "rlprdate__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page rlprdate was taken from: N of its '[Page N]' line (1 = first page of the file). null when rlprdate is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "rlprhistology": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "enum": [
+            1,
+            2
+          ]
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Relapse: Histologic Diagnosis. Its value in the document. Codes: 1 = Follicular Lymphoma; 2 = Transformed Follicular Lymphoma. Only when a biopsy was taken at relapse. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "rlprhistology__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page rlprhistology was taken from: N of its '[Page N]' line (1 = first page of the file). null when rlprhistology is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "rlprecogps": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "enum": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Relapse: ECOG Performance Status (immediately before the start of therapy). Its value in the document. Codes: 1 = 0; 2 = 1; 3 = 2; 4 = 3; 5 = 4. The code is the ECOG value plus one (ECOG 0 is code 1, ECOG 1 is code 2). NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "rlprecogps__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page rlprecogps was taken from: N of its '[Page N]' line (1 = first page of the file). null when rlprecogps is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "rlprsymtopsb": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "enum": [
+            1,
+            2
+          ]
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Relapse: Systemic B symptoms (immediately before the start of therapy). Its value in the document. Codes: 1 = Yes; 2 = No. Also when the document says there are no B symptoms (then the code for No). NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "rlprsymtopsb__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page rlprsymtopsb was taken from: N of its '[Page N]' line (1 = first page of the file). null when rlprsymtopsb is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "stgsdateassess_relapse": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^(NI|\\d{4}(-\\d{2}(-\\d{2})?)?)$",
+      "description": "Staging at relapse: Date of staging/restaging assessment. Its value in the document. Date as YYYY-MM-DD; YYYY-MM or YYYY when the document gives only the month and year, or only the year. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "stgsdateassess_relapse__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page stgsdateassess_relapse was taken from: N of its '[Page N]' line (1 = first page of the file). null when stgsdateassess_relapse is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "stgslymphinv_relapse": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "enum": [
+            1,
+            0
+          ]
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Staging at relapse: Were lymph nodes involved. Its value in the document. Codes: 1 = Yes; 0 = No. Also when the document says a structure is not involved (then the code for No). NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "stgslymphinv_relapse__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page stgslymphinv_relapse was taken from: N of its '[Page N]' line (1 = first page of the file). null when stgslymphinv_relapse is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "stgssitesinv_relapse": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Staging at relapse: Were extranodal sites involved ? (excluding bone marrow, liver and spleen). Its value in the document. 1 = yes, 0 = no. Also when the document says a structure is not involved (then the code for No). NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "stgssitesinv_relapse__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page stgssitesinv_relapse was taken from: N of its '[Page N]' line (1 = first page of the file). null when stgssitesinv_relapse is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "stgsbmbiopsy_relapse": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "enum": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Staging at relapse: Bone marrow biopsy. Its value in the document. Codes: 1 = Positive; 2 = Negative; 3 = Not done. Also when the document says a structure is not involved (then the code for No). A biopsy that was not done is 3, not NI. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "stgsbmbiopsy_relapse__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page stgsbmbiopsy_relapse was taken from: N of its '[Page N]' line (1 = first page of the file). null when stgsbmbiopsy_relapse is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "stgsbulkyyn_relapse": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Staging at relapse: Bulky Disease ( > 7 cm only ). Its value in the document. 1 = yes, 0 = no. 1 when a node or mass larger than 7 cm is reported or the document says bulky; 0 when the largest lesion is given and is 7 cm or smaller. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "stgsbulkyyn_relapse__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page stgsbulkyyn_relapse was taken from: N of its '[Page N]' line (1 = first page of the file). null when stgsbulkyyn_relapse is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "stgssplinv_relapse": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Staging at relapse: Was splenic involvement detected. Its value in the document. 1 = yes, 0 = no. Also when the document says a structure is not involved (then the code for No). NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "stgssplinv_relapse__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page stgssplinv_relapse was taken from: N of its '[Page N]' line (1 = first page of the file). null when stgssplinv_relapse is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "stgsliverinv_relapse": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "enum": [
+            0,
+            1
+          ]
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Staging at relapse: Was liver involvement detected. Its value in the document. 1 = yes, 0 = no. Also when the document says a structure is not involved (then the code for No). NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "stgsliverinv_relapse__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page stgsliverinv_relapse was taken from: N of its '[Page N]' line (1 = first page of the file). null when stgsliverinv_relapse is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "stgsannarborstage_relapse": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "enum": [
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Staging at relapse: Ann Arbor Stage. Its value in the document. Codes: 1 = I; 2 = II; 3 = III; 4 = IV. Roman numeral stage; ignore the letters A, B, E, S and X. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "stgsannarborstage_relapse__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page stgsannarborstage_relapse was taken from: N of its '[Page N]' line (1 = first page of the file). null when stgsannarborstage_relapse is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "labldate_relapse": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^(NI|\\d{4}(-\\d{2}(-\\d{2})?)?)$",
+      "description": "Laboratory at relapse: Date Laboratory Examination. Its value in the document. Date as YYYY-MM-DD; YYYY-MM or YYYY when the document gives only the month and year, or only the year. Date of the laboratory examination the values of this form come from: the last one before second-line therapy started, at the relapse. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "labldate_relapse__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page labldate_relapse was taken from: N of its '[Page N]' line (1 = first page of the file). null when labldate_relapse is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "lablhemoglobinval_relapse": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "enum": [
+            1,
+            2
+          ]
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Laboratory at relapse: Hemoglobin. Its value in the document. Codes: 1 = g/dl; 2 = mmol/L. 1 for g/dl or g/L, 2 for mmol/L. NI when the document says hemoglobin was not measured; the two hemoglobin values then stay null. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "lablhemoglobinval_relapse__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page lablhemoglobinval_relapse was taken from: N of its '[Page N]' line (1 = first page of the file). null when lablhemoglobinval_relapse is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "lablhemoglobingdl_relapse": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Laboratory at relapse: Value (g/dl). Its value in the document. Number, without the unit. Hemoglobin in g/dl. A value in g/L is divided by 10 (125 g/L is 12.5). null when hemoglobin is given only in mmol/L. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "lablhemoglobingdl_relapse__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page lablhemoglobingdl_relapse was taken from: N of its '[Page N]' line (1 = first page of the file). null when lablhemoglobingdl_relapse is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "lablhemoglobinmmol_relapse": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Laboratory at relapse: Value (mmol/L). Its value in the document. Number, without the unit. Hemoglobin in mmol/L. null when hemoglobin is given in g/dl or g/L. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "lablhemoglobinmmol_relapse__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page lablhemoglobinmmol_relapse was taken from: N of its '[Page N]' line (1 = first page of the file). null when lablhemoglobinmmol_relapse is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "lablwbc_relapse": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Laboratory at relapse: WBC 10^3/mm^3. Its value in the document. Number, without the unit. Leukocytes in 10^3/mm3, the same number as 10^9/L. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "lablwbc_relapse__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page lablwbc_relapse was taken from: N of its '[Page N]' line (1 = first page of the file). null when lablwbc_relapse is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "lablplateles_relapse": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Laboratory at relapse: Platelets 10^3/mm^3. Its value in the document. Number, without the unit. Platelets in 10^3/mm3, the same number as 10^9/L. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "lablplateles_relapse__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page lablplateles_relapse was taken from: N of its '[Page N]' line (1 = first page of the file). null when lablplateles_relapse is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "lablldh_relapse": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Laboratory at relapse: LDH U/L. Its value in the document. Number, without the unit. LDH in U/L. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "lablldh_relapse__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page lablldh_relapse was taken from: N of its '[Page N]' line (1 = first page of the file). null when lablldh_relapse is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "lablldhratio_relapse": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Laboratory at relapse: LDH - Upper Normal Limit U/L. Its value in the document. Number, without the unit. Upper limit of normal of LDH in U/L, from the reference range printed with the value ('135-225' gives 225). null when LDH itself is not given. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "lablldhratio_relapse__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page lablldhratio_relapse was taken from: N of its '[Page N]' line (1 = first page of the file). null when lablldhratio_relapse is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "sltschemoperfomed": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "enum": [
+            1,
+            2
+          ]
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Second line: Was (Chemo-)Immunotherapy perfomed. Its value in the document. Codes: 1 = Yes; 2 = No. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "sltschemoperfomed__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page sltschemoperfomed was taken from: N of its '[Page N]' line (1 = first page of the file). null when sltschemoperfomed is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "sltschemostartdate": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^(NI|\\d{4}(-\\d{2}(-\\d{2})?)?)$",
+      "description": "Second line: Start Date of (Chemo-)Immunotherapy. Its value in the document. Date as YYYY-MM-DD; YYYY-MM or YYYY when the document gives only the month and year, or only the year. The first day of the first cycle of second-line therapy. null unless second-line (chemo-)immunotherapy was given. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "sltschemostartdate__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page sltschemostartdate was taken from: N of its '[Page N]' line (1 = first page of the file). null when sltschemostartdate is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "sltschemoenddate": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^(NI|\\d{4}(-\\d{2}(-\\d{2})?)?)$",
+      "description": "Second line: End Date of (Chemo-)Immunotherapy. Its value in the document. Date as YYYY-MM-DD; YYYY-MM or YYYY when the document gives only the month and year, or only the year. The last day of the last cycle of second-line induction. Maintenance, radiotherapy and consolidation have their own fields and do not move this date. null while induction is still being given. null unless second-line (chemo-)immunotherapy was given and has ended. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "sltschemoenddate__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page sltschemoenddate was taken from: N of its '[Page N]' line (1 = first page of the file). null when sltschemoenddate is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "sltschemotype": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "enum": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ]
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Second line: Specify type of treatment. Its value in the document. Codes: 1 = R-CHOP; 2 = R-bendamustine; 3 = R-CVP; 4 = R-fludarabine; 5 = R-FC; 6 = R monotherapy; 7 = R-lenalidomide; 8 = Obinutuzumab-bendamustine; 9 = Idelalisib; 10 = Other (Specify). The regimen as named. Use 10 for any regimen not listed and name it in sltschemotypesp. null unless second-line (chemo-)immunotherapy was given. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "sltschemotype__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page sltschemotype was taken from: N of its '[Page N]' line (1 = first page of the file). null when sltschemotype is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "sltschemotypesp": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 200,
+      "description": "Second line: Other (specify). Its value in the document. Short text, as named in the document. The name of the second-line regimen, when sltschemotype is 10 (other). NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "sltschemotypesp__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page sltschemotypesp was taken from: N of its '[Page N]' line (1 = first page of the file). null when sltschemotypesp is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "sltsresponse": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "enum": [
+            1,
+            2
+          ]
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Second line: Response to Initial treatment. Its value in the document. Codes: 1 = Assessed; 2 = Not Assessed. 1 when the document reports a response to second-line therapy. null unless second-line chemo-immunotherapy or radiotherapy was given. A response that was not assessed is 2, not NI. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "sltsresponse__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page sltsresponse was taken from: N of its '[Page N]' line (1 = first page of the file). null when sltsresponse is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "sltsresponsevalue": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "enum": [
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Second line: Clinical response. Its value in the document. Codes: 1 = CR; 2 = PR; 3 = SD; 4 = PD. Response to second-line therapy, as stated in the document. The response to second-line therapy (CR, PR, SD, PD or words for them). null unless the response to second-line therapy was assessed. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "sltsresponsevalue__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page sltsresponsevalue was taken from: N of its '[Page N]' line (1 = first page of the file). null when sltsresponsevalue is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "sltsmantperfomed": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "enum": [
+            1,
+            2
+          ]
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Second line: Was Maintenance perfomed. Its value in the document. Codes: 1 = Yes; 2 = No. 1 when anti-CD20 maintenance followed second-line induction. null unless second-line (chemo-)immunotherapy was given. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "sltsmantperfomed__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page sltsmantperfomed was taken from: N of its '[Page N]' line (1 = first page of the file). null when sltsmantperfomed is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "sltsradioterperfomed": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "enum": [
+            1,
+            2
+          ]
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Second line: Was Radiotherapy perfomed. Its value in the document. Codes: 1 = Yes; 2 = No. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "sltsradioterperfomed__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page sltsradioterperfomed was taken from: N of its '[Page N]' line (1 = first page of the file). null when sltsradioterperfomed is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "sltsconsperfomed": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "enum": [
+            1,
+            2
+          ]
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Second line: Was Consolidation perfomed. Its value in the document. Codes: 1 = Yes; 2 = No. Consolidation means high-dose therapy with or without stem cell transplantation after second-line therapy. null unless second-line (chemo-)immunotherapy was given. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "sltsconsperfomed__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page sltsconsperfomed was taken from: N of its '[Page N]' line (1 = first page of the file). null when sltsconsperfomed is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "sltsconstranspl": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "enum": [
+            1,
+            2
+          ]
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Second line: Was stem cell transplantation applied. Its value in the document. Codes: 1 = Yes; 2 = No. null unless consolidation was performed. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "sltsconstranspl__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page sltsconstranspl was taken from: N of its '[Page N]' line (1 = first page of the file). null when sltsconstranspl is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "fupfdatevisitcontact": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^(NI|\\d{4}(-\\d{2}(-\\d{2})?)?)$",
+      "description": "Follow-up: Date of visit/contact. Its value in the document. Date as YYYY-MM-DD; YYYY-MM or YYYY when the document gives only the month and year, or only the year. Date of the latest visit, admission or discharge in the document. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "fupfdatevisitcontact__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page fupfdatevisitcontact was taken from: N of its '[Page N]' line (1 = first page of the file). null when fupfdatevisitcontact is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "fupfsurvivalstatus": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "enum": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Follow-up: Survival status. Its value in the document. Codes: 1 = Alive; 2 = Dead; 3 = Lost to follow up. Status on that date. 1 when the document shows the patient alive then (seen, treated or discharged). Alive (seen, treated or discharged), dead, or lost to follow-up. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "fupfsurvivalstatus__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page fupfsurvivalstatus was taken from: N of its '[Page N]' line (1 = first page of the file). null when fupfsurvivalstatus is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "fupfdatedeath": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^(NI|\\d{4}(-\\d{2}(-\\d{2})?)?)$",
+      "description": "Follow-up: Date of death. Its value in the document. Date as YYYY-MM-DD; YYYY-MM or YYYY when the document gives only the month and year, or only the year. null unless the patient died. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "fupfdatedeath__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page fupfdatedeath was taken from: N of its '[Page N]' line (1 = first page of the file). null when fupfdatedeath is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "fupfcausedeath": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "enum": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ]
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Follow-up: Cause of death. Its value in the document. Codes: 1 = Lymphoma; 2 = Treatment toxicity; 3 = Infection; 4 = Myelodysplastic syndrome/Acute leukaemia; 5 = Solid tumor; 6 = Not specified; 7 = Other (specify). null unless the patient died. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "fupfcausedeath__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page fupfcausedeath was taken from: N of its '[Page N]' line (1 = first page of the file). null when fupfcausedeath is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "fupfrelapsprogr": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "enum": [
+            1,
+            2
+          ]
+        },
+        {
+          "type": "string",
+          "enum": [
+            "NI"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Follow-up: Relapse or progression (since last visit). Its value in the document. Codes: 1 = Yes; 2 = No. A relapse or progression after second-line therapy started. 1 when the document reports one; 2 only when it says the disease has not relapsed or progressed. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "fupfrelapsprogr__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page fupfrelapsprogr was taken from: N of its '[Page N]' line (1 = first page of the file). null when fupfrelapsprogr is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "fupfdate": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^(NI|\\d{4}(-\\d{2}(-\\d{2})?)?)$",
+      "description": "Follow-up: Date. Its value in the document. Date as YYYY-MM-DD; YYYY-MM or YYYY when the document gives only the month and year, or only the year. Date that relapse or progression was found. null unless a relapse or progression after second-line therapy occurred. NI when the document says this information is unknown or was never obtained. null when the document does not mention it, or its value cannot be read."
+    },
+    "fupfdate__page": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "The page fupfdate was taken from: N of its '[Page N]' line (1 = first page of the file). null when fupfdate is null, unless the document shows it but its value cannot be read: then the page where it is."
+    },
+    "found_values": {
+      "type": "array",
+      "maxItems": 74,
+      "description": "The evidence: one entry for every core field that has a page, in the order of the schema.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "field": {
+            "type": "string",
+            "enum": [
+              "rgssrelreffl",
+              "rgssage",
+              "gender",
+              "rgssicsigdate",
+              "indidiagnbiopsydate",
+              "indihistology",
+              "indihistgrade",
+              "indiecogps",
+              "indisymtopsb",
+              "prspflipiz",
+              "labldate",
+              "lablhemoglobinval",
+              "lablhemoglobingdl",
+              "lablhemoglobinmmol",
+              "lablwbc",
+              "lablplateles",
+              "lablldh",
+              "lablldhratio",
+              "stgsdateassess",
+              "stgslymphinv",
+              "stgssitesinv",
+              "stgsbmbiopsy",
+              "stgsbulkyyn",
+              "stgssplinv",
+              "stgsliverinv",
+              "stgsannarborstage",
+              "fltfcither",
+              "fltftypether",
+              "fltftypetherspec",
+              "fltfstartd",
+              "fltfendd",
+              "fltfmainten",
+              "fltfradiot",
+              "fltfclinrespass",
+              "fltfclinresp",
+              "rlprrefevent",
+              "rlprprevious",
+              "rlprdate",
+              "rlprhistology",
+              "rlprecogps",
+              "rlprsymtopsb",
+              "stgsdateassess_relapse",
+              "stgslymphinv_relapse",
+              "stgssitesinv_relapse",
+              "stgsbmbiopsy_relapse",
+              "stgsbulkyyn_relapse",
+              "stgssplinv_relapse",
+              "stgsliverinv_relapse",
+              "stgsannarborstage_relapse",
+              "labldate_relapse",
+              "lablhemoglobinval_relapse",
+              "lablhemoglobingdl_relapse",
+              "lablhemoglobinmmol_relapse",
+              "lablwbc_relapse",
+              "lablplateles_relapse",
+              "lablldh_relapse",
+              "lablldhratio_relapse",
+              "sltschemoperfomed",
+              "sltschemostartdate",
+              "sltschemoenddate",
+              "sltschemotype",
+              "sltschemotypesp",
+              "sltsresponse",
+              "sltsresponsevalue",
+              "sltsmantperfomed",
+              "sltsradioterperfomed",
+              "sltsconsperfomed",
+              "sltsconstranspl",
+              "fupfdatevisitcontact",
+              "fupfsurvivalstatus",
+              "fupfdatedeath",
+              "fupfcausedeath",
+              "fupfrelapsprogr",
+              "fupfdate"
+            ],
+            "description": "The core field (its value key above)."
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The page it is on, the same as <field>__page."
+          },
+          "value_as_written": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "The value exactly as written on that page, original language and format; for NI, the words that say the information is not known or was not obtained. Never the patient's name, initials or date of birth: write [NAME] or [DATE OF BIRTH] in their place."
+          },
+          "quote": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "The line(s) of that page that hold the value, copied character for character, except that the patient's name, initials and date of birth are replaced by [NAME] and [DATE OF BIRTH]."
+          }
+        },
+        "required": [
+          "field",
+          "page",
+          "value_as_written",
+          "quote"
+        ]
+      }
+    },
+    "extraction_confidence": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "high",
+        "medium",
+        "low",
+        null
+      ],
+      "description": "high = document text clear and every answer unambiguous; medium = some answers needed judgement (often: diagnosis or relapse?, or pages that disagree); low = text garbled, very short or hard to read."
+    },
+    "extraction_confidence_reason": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "One short sentence on why the confidence is what it is, naming the fields that are uncertain."
+    }
+  },
+  "required": [
+    "record_id_from_source_name",
+    "pages_in_document",
+    "rgssrelreffl",
+    "rgssrelreffl__page",
+    "rgssage",
+    "rgssage__page",
+    "gender",
+    "gender__page",
+    "rgssicsigdate",
+    "rgssicsigdate__page",
+    "indidiagnbiopsydate",
+    "indidiagnbiopsydate__page",
+    "indihistology",
+    "indihistology__page",
+    "indihistgrade",
+    "indihistgrade__page",
+    "indiecogps",
+    "indiecogps__page",
+    "indisymtopsb",
+    "indisymtopsb__page",
+    "prspflipiz",
+    "prspflipiz__page",
+    "labldate",
+    "labldate__page",
+    "lablhemoglobinval",
+    "lablhemoglobinval__page",
+    "lablhemoglobingdl",
+    "lablhemoglobingdl__page",
+    "lablhemoglobinmmol",
+    "lablhemoglobinmmol__page",
+    "lablwbc",
+    "lablwbc__page",
+    "lablplateles",
+    "lablplateles__page",
+    "lablldh",
+    "lablldh__page",
+    "lablldhratio",
+    "lablldhratio__page",
+    "stgsdateassess",
+    "stgsdateassess__page",
+    "stgslymphinv",
+    "stgslymphinv__page",
+    "stgssitesinv",
+    "stgssitesinv__page",
+    "stgsbmbiopsy",
+    "stgsbmbiopsy__page",
+    "stgsbulkyyn",
+    "stgsbulkyyn__page",
+    "stgssplinv",
+    "stgssplinv__page",
+    "stgsliverinv",
+    "stgsliverinv__page",
+    "stgsannarborstage",
+    "stgsannarborstage__page",
+    "fltfcither",
+    "fltfcither__page",
+    "fltftypether",
+    "fltftypether__page",
+    "fltftypetherspec",
+    "fltftypetherspec__page",
+    "fltfstartd",
+    "fltfstartd__page",
+    "fltfendd",
+    "fltfendd__page",
+    "fltfmainten",
+    "fltfmainten__page",
+    "fltfradiot",
+    "fltfradiot__page",
+    "fltfclinrespass",
+    "fltfclinrespass__page",
+    "fltfclinresp",
+    "fltfclinresp__page",
+    "rlprrefevent",
+    "rlprrefevent__page",
+    "rlprprevious",
+    "rlprprevious__page",
+    "rlprdate",
+    "rlprdate__page",
+    "rlprhistology",
+    "rlprhistology__page",
+    "rlprecogps",
+    "rlprecogps__page",
+    "rlprsymtopsb",
+    "rlprsymtopsb__page",
+    "stgsdateassess_relapse",
+    "stgsdateassess_relapse__page",
+    "stgslymphinv_relapse",
+    "stgslymphinv_relapse__page",
+    "stgssitesinv_relapse",
+    "stgssitesinv_relapse__page",
+    "stgsbmbiopsy_relapse",
+    "stgsbmbiopsy_relapse__page",
+    "stgsbulkyyn_relapse",
+    "stgsbulkyyn_relapse__page",
+    "stgssplinv_relapse",
+    "stgssplinv_relapse__page",
+    "stgsliverinv_relapse",
+    "stgsliverinv_relapse__page",
+    "stgsannarborstage_relapse",
+    "stgsannarborstage_relapse__page",
+    "labldate_relapse",
+    "labldate_relapse__page",
+    "lablhemoglobinval_relapse",
+    "lablhemoglobinval_relapse__page",
+    "lablhemoglobingdl_relapse",
+    "lablhemoglobingdl_relapse__page",
+    "lablhemoglobinmmol_relapse",
+    "lablhemoglobinmmol_relapse__page",
+    "lablwbc_relapse",
+    "lablwbc_relapse__page",
+    "lablplateles_relapse",
+    "lablplateles_relapse__page",
+    "lablldh_relapse",
+    "lablldh_relapse__page",
+    "lablldhratio_relapse",
+    "lablldhratio_relapse__page",
+    "sltschemoperfomed",
+    "sltschemoperfomed__page",
+    "sltschemostartdate",
+    "sltschemostartdate__page",
+    "sltschemoenddate",
+    "sltschemoenddate__page",
+    "sltschemotype",
+    "sltschemotype__page",
+    "sltschemotypesp",
+    "sltschemotypesp__page",
+    "sltsresponse",
+    "sltsresponse__page",
+    "sltsresponsevalue",
+    "sltsresponsevalue__page",
+    "sltsmantperfomed",
+    "sltsmantperfomed__page",
+    "sltsradioterperfomed",
+    "sltsradioterperfomed__page",
+    "sltsconsperfomed",
+    "sltsconsperfomed__page",
+    "sltsconstranspl",
+    "sltsconstranspl__page",
+    "fupfdatevisitcontact",
+    "fupfdatevisitcontact__page",
+    "fupfsurvivalstatus",
+    "fupfsurvivalstatus__page",
+    "fupfdatedeath",
+    "fupfdatedeath__page",
+    "fupfcausedeath",
+    "fupfcausedeath__page",
+    "fupfrelapsprogr",
+    "fupfrelapsprogr__page",
+    "fupfdate",
+    "fupfdate__page",
+    "found_values",
+    "extraction_confidence",
+    "extraction_confidence_reason"
+  ]
+}

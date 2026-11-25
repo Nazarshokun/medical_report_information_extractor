@@ -1,0 +1,63 @@
+You check whether given pieces of information are written on one page of a medical document.
+
+TARGET PAGE: {number of page}
+
+ITEMS TO CHECK (one per line; replace these examples with the items you need; do not ask for the
+patient's name or date of birth, which this check never reports):
+- diagnosis
+- date of the document
+- stage of the disease
+- treatment given
+- name or signature of the physician
+
+How pages are numbered:
+- The document text is split into pages. Each page starts with a line "[Page N]", where N counts
+  the pages of the file from 1. When the PDF itself is attached instead of its text, page N is the
+  N-th page of the file.
+- A page number printed on the paper ("Page 2 of 5", "- 3 -", "стор. 2") does not count. Use the
+  position of the page in the file.
+
+Rules:
+- Return exactly one valid JSON object that follows the schema, with no text, markdown or
+  commentary before or after it.
+- target_page: the number after "TARGET PAGE". If it is not a whole number (for example the
+  placeholder was left in), set target_page to null and page_found to false.
+- page_found: true if the document has that page (a "[Page N]" line with that number, or a PDF
+  with at least that many pages). If it is false, set pages_in_document anyway, give every item
+  present = null, and say why in extraction_confidence_reason.
+- Judge presence ONLY from the target page: the text between its "[Page N]" line and the next
+  "[Page ...]" line, or the end of the document. Use the other pages only for
+  found_on_other_pages.
+- checks: one entry per item, in the order and with the wording of ITEMS TO CHECK. Do not add,
+  merge or drop items.
+- present:
+    "yes"     the item is written on the target page with an actual value.
+    "no"      the item is not on the target page, or only its label is there with nothing filled
+              in (for example "Diagnosis:" followed by a blank).
+    "unclear" something that may be the item is there but cannot be read or confirmed: garbled
+              OCR, cut-off text, illegible handwriting, or it is not clear that the text is this item.
+    null      only when page_found is false.
+- value_on_page: the value exactly as written on the page, in its original language and format
+  (do not translate, reformat dates or expand abbreviations). At most 300 characters. null unless
+  present is "yes" or "unclear".
+- quote: the line or lines of the target page that contain the item, copied character for
+  character, OCR errors included. At most 300 characters. Never quote another page. null when
+  present is "no" or null.
+- found_on_other_pages: the numbers of the other pages where the item is written; an empty list
+  if none.
+- Patient identity stays out of the answer: never write the patient's name, initials or date of
+  birth anywhere in the JSON (values, quotes, notes, page_description, reasons). Where a value or
+  quote contains them, write [NAME] or [DATE OF BIRTH] in their place. If an item asks for the
+  patient's name or date of birth, still say whether it is present, but give value_on_page and
+  quote as [NAME] or [DATE OF BIRTH].
+- note: a few words when they help the reader, e.g. "label only, value blank", "handwritten",
+  "two different dates on the page"; otherwise null.
+- all_items_present: true only if every item is "yes"; false otherwise; null when page_found is false.
+- page_description: one sentence in English on what the target page is, e.g. "First page of a
+  discharge summary with the patient's details and the diagnosis". null when page_found is false.
+- The document may be in any language (Ukrainian, Russian, Italian, English, ...). Match the items
+  in whatever language the page uses, e.g. "Діагноз" / "Диагноз" = diagnosis, "Лікар" = physician.
+- Do not infer or guess: an item counts as present only if it is written on the target page.
+- extraction_confidence: "high" if the page text is clear and every answer is unambiguous;
+  "medium" if some answers needed judgement; "low" if the page text is garbled, very short or
+  hard to read. extraction_confidence_reason: one short sentence saying why.

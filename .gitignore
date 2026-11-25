@@ -9,9 +9,10 @@ __pycache__/
 build/
 dist/
 
-# Virtual environments (incl. custom-named ones: .venv-surya, .venv312, …)
+# Virtual environments (incl. custom-named ones: .venv-surya, .venv312, …), also
+# when .venv-surya is a symlink to a venv kept outside iCloud (see DEPLOYMENT.md)
 .venv/
-.venv*/
+.venv*
 venv/
 env/
 .env

@@ -27,7 +27,7 @@ if (-not (Test-Path $PY)) {
   Write-Host "Create the env (Python 3.10-3.13, NOT 3.14) and install dependencies:"
   Write-Host "  py -3.12 -m venv `"$VENV`""
   Write-Host "  & `"$PY`" -m pip install --upgrade pip"
-  Write-Host "  & `"$PY`" -m pip install -r `"$DIR\requirements.txt`" surya-ocr"
+  Write-Host "  & `"$PY`" -m pip install -r `"$DIR\requirements.txt`" `"surya-ocr>=0.23`""
   exit 1
 }
 
@@ -45,7 +45,7 @@ $llamaOk = [bool]((Get-Command llama-server.exe -ErrorAction SilentlyContinue) `
 if ($suryaOk -and $llamaOk) {
   Write-Host "Surya OCR:    available (on-device, llama.cpp)"
 } else {
-  Write-Host "Surya OCR:    NOT ready  ->  put llama-server.exe on PATH; & `"$PY`" -m pip install surya-ocr" -ForegroundColor Yellow
+  Write-Host "Surya OCR:    NOT ready  ->  put llama-server.exe on PATH; & `"$PY`" -m pip install `"surya-ocr>=0.23`"" -ForegroundColor Yellow
 }
 Write-Host ("Interpreter:  " + (& $PY -c "import sys; print(sys.executable, '(Python %d.%d.%d)' % sys.version_info[:3])"))
 Write-Host "Tip: stop any other Streamlit server first, or pass --server.port to use another port."

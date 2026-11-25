@@ -28,6 +28,9 @@ Pick a provider in the sidebar:
 - **Local — Ollama** — a local [Ollama](https://ollama.com) server
   (`http://localhost:11434/v1`). No API key needed.
 - **Local — LM Studio** — a local LM Studio server (`http://localhost:1234/v1`).
+  The app loads the model itself before a run (context length sized to the
+  documents, whole model on the GPU, unload after idle), so the sidebar
+  settings override LM Studio's own; see `DEPLOYMENT.md`.
 - **Custom (OpenAI-compatible)** — any other OpenAI-compatible server, e.g.
   vLLM or llama.cpp. Fill in the base URL.
 
@@ -52,6 +55,19 @@ for synthetic or already public test documents.
   - native text only
   - auto mode: native text first, OCR fallback when little or no text is found
   - force OCR on all PDFs
+- With the Anthropic provider, **Send the PDF itself to Claude** (sidebar, "PDF
+  Input") sends each uploaded PDF to the model as a file instead of as extracted
+  text. Claude then reads every page as text and as an image, so the layout of
+  tables and the numbers and labels inside figures reach it; a scan needs no OCR.
+  The text preparation is not run for these files (their native text is kept for
+  the Results panel and the `*.source.txt` in the ZIP, and the "Text mode" column
+  shows `pdf-file`). Each file is sent whole, in one call: "Split files with
+  multiple reports", "Read long documents in parts" and "Analyse before filling
+  the fields" do not apply to it. A PDF of more than 100 pages or 22 MB, or one
+  with a password, goes as text instead, and so does a file the model rejects;
+  the result carries a note in both cases. It uses more tokens than text: every
+  page is billed as text and as an image. Like every cloud option, it is meant
+  for public documents such as published papers, not for patient documents.
 
 ## What it does not replicate
 
@@ -88,6 +104,74 @@ This app assumes you already have de-identified reports, whether as plaintext fi
   and the app sorts the entries by date. Turn off "Pre-screen and skip
   non-pathology documents" when using it, or everything except
   immunohistochemistry reports is skipped.
+- `config/schema_lupia.json` and `config/instructions/lupia.txt`: preset for the
+  LUPIAE study, made for a patient's whole record (OCR text of up to about 150
+  pages, out of date order, with discharge summaries that retell the same
+  history and pages that are copies of others). It covers sex, diagnosis with
+  FLIPI, blood values and staging at diagnosis and at relapse, treatment with
+  response, and follow-up, with every date those forms hold (88 variables).
+  Before the fields the model writes `documents` (an index of the record that
+  marks copies) and `timeline` (each event once, with every page that mentions
+  it); after them `field_sources` (the pages and the words each value was read
+  from). None of these three is imported. For a whole record turn off "Split
+  files with multiple reports" and "Pre-screen and skip non-pathology
+  documents"; "Analyse before filling the fields" is worth turning on. The schema keys
+  are the study's REDCap variables and the values are REDCap's raw codes, so
+  after a run the app offers **Download REDCap import (.csv)** for REDCap's
+  Data Import Tool: one row per record ID, plus one row per follow-up entry,
+  which REDCap adds as a new instance of the repeating Follow Up form. Rows
+  with low confidence or a failed schema check, incomplete dates, and fields on
+  which two documents of one record disagree are left out and listed. The
+  schema is generated from the project's data dictionary with
+  `scripts/build_lupia_schema.py`; rerun it when the dictionary changes.
+- `config/schema_meta_analysis.json` and `config/instructions/meta_analysis.txt`:
+  preset for reading published papers for a systematic review and
+  meta-analysis. Per paper it returns the citation and the description of the
+  study, the study characteristics the review asks for, and one entry per
+  numerical result: group sizes, events, means and standard deviations, the
+  effect estimate with its confidence interval and P value, where in the paper
+  the numbers are, and a quote. The instructions start with six `REVIEW
+  PROTOCOL` lines (question, participants, the two groups, outcomes,
+  characteristics): edit them for your review and save the text as a new
+  preset on the Instructions manager page. Left as they are, the main
+  comparison and the primary outcome of each paper are extracted. A paper is
+  not a patient document, so turn off "Split files with multiple reports",
+  "Read long documents in parts", "Analyse before filling the fields" and
+  "Pre-screen and skip non-pathology documents", and choose "Native text only"
+  for PDFs that are not scans. With the Anthropic provider raise "Max output
+  tokens" to at least 32000 (up to 64000; Claude is called with streaming,
+  so long answers do not time out), and tick "Send the PDF itself to Claude" so that tables and
+  figures are read as printed. `results` is a list, so `results.csv` holds it as one JSON
+  cell per paper; `meta_extract_flexible.py` of the meta-analysis toolkit
+  reads the results ZIP, checks every number against the text of the paper
+  and builds the table to pool.
+- `config/schema_pet_meta_analysis.json` and
+  `config/instructions/pet_meta_analysis.txt`: preset for the meta-analysis of
+  interim and end-of-treatment PET in mature T- and NK-cell lymphomas. Per
+  paper it returns the study description and one entry per comparison of
+  PET-negative with PET-positive patients (scan, population, criterion, PFS
+  and OS hazard ratios, events, rates, 2x2 counts, source and quote). The keys
+  are the variables of the review's REDCap registry ("Meta analysis pet") and
+  the values its raw codes, so after a run the app offers **Download REDCap
+  import (.csv)**: each paper becomes a new record, numbered from the "First
+  record ID" given above the button, and each comparison an instance of the
+  repeating Scan Comparison form. The model's confidence and its reason go
+  into the record's Extraction log (`ai_conf`, `ai_conf_reason`). The schema
+  is generated from the registry's data dictionary with
+  `scripts/build_pet_meta_schema.py`. Use the settings given above for papers.
+- The **REDCap import** column of the results table says which record each
+  document becomes, or why it is left out of the import file. Documents with
+  low confidence are left out unless "Include extractions with low confidence
+  in the REDCap import" is ticked.
+- Long documents: with **Read long documents in parts** on (the default), a
+  document longer than about ten pages is not sent to the model whole. It is
+  read a few pages at a time into a dated timeline, each date is checked
+  against the text, repeats of the same event are folded together, and the
+  fields are then filled from that timeline in two calls: a written analysis,
+  where the model reasons, and the schema-constrained answer. The timeline and
+  the analysis are shown with the result and saved in the results ZIP as
+  `<file>.source.txt`. **Analyse before filling the fields** applies the same
+  two calls to short documents.
 - `CITATION.cff` and `.zenodo.json`: citation metadata
 
 ## Run

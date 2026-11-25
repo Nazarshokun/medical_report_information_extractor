@@ -26,7 +26,7 @@ if [[ ! -x "$PY" ]]; then
   echo "Create the env (Python 3.10-3.13) and install dependencies:" >&2
   echo "  brew install llama.cpp" >&2
   echo "  python3.12 -m venv \"$VENV\"" >&2
-  echo "  \"$PY\" -m pip install -r \"$DIR/requirements.txt\" surya-ocr" >&2
+  echo "  \"$PY\" -m pip install -r \"$DIR/requirements.txt\" \"surya-ocr>=0.23\"" >&2
   exit 1
 fi
 
@@ -41,7 +41,7 @@ if "$PY" -c 'import surya' 2>/dev/null \
    && { command -v llama-server >/dev/null 2>&1 || [[ -x /opt/homebrew/bin/llama-server ]]; }; then
   echo "Surya OCR:    available (on-device, llama.cpp/Metal)"
 else
-  echo "Surya OCR:    NOT ready  ->  brew install llama.cpp; \"$PY\" -m pip install surya-ocr" >&2
+  echo "Surya OCR:    NOT ready  ->  brew install llama.cpp; \"$PY\" -m pip install \"surya-ocr>=0.23\"" >&2
 fi
 echo "Interpreter:  $("$PY" -c 'import sys; print(sys.executable, "(Python", "%d.%d.%d)" % sys.version_info[:3])')"
 echo "Tip: stop any other Streamlit server first, or pass --server.port to use another port."

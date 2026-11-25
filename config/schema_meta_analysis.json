@@ -1,0 +1,497 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "article_type": {
+      "type": "string",
+      "enum": [
+        "original_study",
+        "systematic_review_or_meta_analysis",
+        "narrative_review",
+        "protocol",
+        "conference_abstract",
+        "editorial_letter_or_commentary",
+        "case_report_or_series",
+        "other"
+      ],
+      "description": "What the document is. 'original_study' = a paper reporting its own data on a group of participants, including secondary and post-hoc analyses of a trial. For every other type fill the citation fields, leave `characteristics` and `results` empty and the remaining fields null."
+    },
+    "study_label": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Label of the study for tables and forest plots: surname of the first author and year of publication, for example 'Smith 2019'."
+    },
+    "first_author": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Surname of the first author as printed."
+    },
+    "year": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "Year of publication (the print or issue year when both an online and a print year are given)."
+    },
+    "title": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Title of the paper."
+    },
+    "journal": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Journal name as printed, with volume and pages when given."
+    },
+    "doi": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "DOI without the https://doi.org/ prefix, for example '10.1000/j.example.2019.01.001'. Use null if the document prints none."
+    },
+    "registration": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Name or acronym of the trial or cohort and its registration number, for example 'ABC trial, NCT01234567'. Use null if none is given."
+    },
+    "country": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Country or countries where participants were recruited; 'multinational' with the number of countries when more than five."
+    },
+    "design": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "randomised_trial",
+        "non_randomised_trial",
+        "single_arm_trial",
+        "prospective_cohort",
+        "retrospective_cohort",
+        "case_control",
+        "cross_sectional",
+        "registry_or_database",
+        "post_hoc_analysis_of_trial",
+        "other",
+        null
+      ],
+      "description": "Study design as the paper describes it. 'post_hoc_analysis_of_trial' = a secondary analysis of trial participants that does not compare the randomised arms."
+    },
+    "population": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Who was studied: condition, key eligibility criteria and, when all participants received it, the treatment. One or two sentences."
+    },
+    "n_total": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "Number of participants included in the analysis (not the number screened)."
+    },
+    "age": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Age of the participants as reported, for example 'median 62 years (range 18-80)'."
+    },
+    "male_percent": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "Percentage of male participants, only if the paper prints the percentage. Do not calculate it."
+    },
+    "intervention": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The intervention, exposure, test result or prognostic factor the review asks about, as this paper defines it (dose and schedule, cut-off, criteria, timing)."
+    },
+    "comparator": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The comparator or reference group as this paper defines it. Use null for a study with a single group."
+    },
+    "follow_up": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Length of follow-up as reported, for example 'median 3.8 years (range 0.4-9.1)'."
+    },
+    "recruitment_period": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Period in which participants were recruited or treated, for example '2005-2012'."
+    },
+    "funding": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Source of funding as stated, in a few words, or 'none declared'. Use null if the document does not mention funding."
+    },
+    "characteristics": {
+      "type": "array",
+      "maxItems": 20,
+      "description": "The study characteristics that the review protocol in the instructions asks for, one entry per characteristic, in the order of the protocol. Use an empty array if the protocol names none.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Name of the characteristic exactly as the protocol writes it."
+          },
+          "value": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What this paper reports for it, in a few words. Use null if the paper does not report it."
+          }
+        },
+        "required": [
+          "name",
+          "value"
+        ]
+      }
+    },
+    "results": {
+      "type": "array",
+      "maxItems": 40,
+      "description": "The numerical results of this study that the review needs: one entry per outcome, comparison, time point, subgroup and analysis (unadjusted or adjusted). Use an empty array if the paper reports no usable number.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "description": "Short name of the outcome. Use the name from the review protocol when the outcome is listed there; otherwise the paper's own term."
+          },
+          "outcome_definition": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "How the paper defines or measures the outcome (events counted, scale, starting point of a time-to-event outcome). Use null if no definition is given."
+          },
+          "time_point": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Time point the result refers to, for example '12 weeks', '2 years', 'end of treatment'. Use null when the result covers the whole follow-up, as a hazard ratio does."
+          },
+          "subgroup": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The subset of participants the result refers to, for example 'age over 60 years'. Use null when it refers to all participants analysed."
+          },
+          "group_1": {
+            "type": "string",
+            "description": "The group the result is about: the intervention, exposed, test-positive or higher-risk group, named as in the paper. For a result on a single group, that group (for example 'all patients')."
+          },
+          "group_2": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The comparator: the control or reference group, named as in the paper. An effect estimate always reads group_1 versus group_2. Use null for a result on a single group."
+          },
+          "n_1": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Number of participants analysed in group_1 for this result."
+          },
+          "n_2": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Number of participants analysed in group_2. Use null for a single group."
+          },
+          "events_1": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Number of participants in group_1 with the event (responders, deaths, progressions). Only a printed count: never calculate it from a percentage."
+          },
+          "events_2": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Number of participants in group_2 with the event. Only a printed count."
+          },
+          "mean_1": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Mean of a continuous outcome in group_1. Only a value the paper calls a mean."
+          },
+          "sd_1": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Standard deviation in group_1. Only a value the paper calls a standard deviation: never a standard error, an interval or a range."
+          },
+          "mean_2": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Mean of a continuous outcome in group_2."
+          },
+          "sd_2": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Standard deviation in group_2."
+          },
+          "other_summary": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 400,
+            "description": "What the paper gives per group that the fields above cannot hold, copied with the group names: percentages without counts, medians with interquartile range or range, standard errors, Kaplan-Meier estimates at a time point. For example '2-year survival 85% (95% CI 78-90) in group A vs 52% (40-63) in group B'. Use null if there is nothing."
+          },
+          "effect_measure": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "HR",
+              "OR",
+              "RR",
+              "RD",
+              "MD",
+              "SMD",
+              "IRR",
+              "correlation",
+              "regression_coefficient",
+              "other",
+              null
+            ],
+            "description": "Kind of effect estimate the paper reports for group_1 versus group_2: HR = hazard ratio, OR = odds ratio, RR = risk ratio or relative risk, RD = risk difference, MD = difference in means, SMD = standardised mean difference, IRR = incidence rate ratio. Use null if the paper reports no effect estimate for this result."
+          },
+          "effect": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The effect estimate as printed, on the scale printed (a ratio as a ratio, never its logarithm)."
+          },
+          "ci_low": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Lower limit of the confidence interval of the effect estimate, as printed."
+          },
+          "ci_high": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Upper limit of the confidence interval of the effect estimate, as printed."
+          },
+          "ci_level": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Level of that interval in percent: 95 unless the paper states another level. Use null if no interval is given."
+          },
+          "effect_se": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Standard error of the effect estimate, only if the paper prints one."
+          },
+          "p_value": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "P value of the comparison as printed, with its sign: '0.03', '<0.001', 'NS'."
+          },
+          "adjustment": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "unadjusted",
+              "adjusted",
+              "unclear",
+              null
+            ],
+            "description": "'unadjusted' = crude or univariable estimate, or raw counts and means; 'adjusted' = from a multivariable model, a stratified or a matched analysis; 'unclear' = the paper does not say."
+          },
+          "adjusted_for": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The covariates or stratification factors of an adjusted estimate, as listed in the paper. Use null for an unadjusted result."
+          },
+          "method": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Statistical method that gave the estimate or the P value, for example 'Cox regression', 'log-rank test', 'chi-square test', 'logistic regression'."
+          },
+          "source": {
+            "type": "string",
+            "description": "Where in the paper the numbers are: table, figure or section, with the page, for example 'Table 2, page 5' or 'Results, Survival, page 6'."
+          },
+          "quote": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 400,
+            "description": "The words and numbers of the paper that hold the extracted values, copied exactly: the sentence, or the row of the table with its label (cells separated by spaces)."
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Anything a reviewer must know before using the numbers: reference category not stated, direction opposite to the protocol, numbers that disagree between abstract and table, a group merged or split. Use null if there is nothing."
+          }
+        },
+        "required": [
+          "outcome",
+          "outcome_definition",
+          "time_point",
+          "subgroup",
+          "group_1",
+          "group_2",
+          "n_1",
+          "n_2",
+          "events_1",
+          "events_2",
+          "mean_1",
+          "sd_1",
+          "mean_2",
+          "sd_2",
+          "other_summary",
+          "effect_measure",
+          "effect",
+          "ci_low",
+          "ci_high",
+          "ci_level",
+          "effect_se",
+          "p_value",
+          "adjustment",
+          "adjusted_for",
+          "method",
+          "source",
+          "quote",
+          "notes"
+        ]
+      }
+    },
+    "not_extractable": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Outcomes or comparisons the review asks for that the paper studied but for which the document gives no usable number, and why: shown only as a curve or a figure, reported only as 'not significant', in a supplement that is not part of the document, table could not be read. Use null if nothing is missing."
+    },
+    "quality_notes": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 1500,
+      "description": "Facts stated in the paper that a risk-of-bias assessment needs, without any judgement: how participants were selected or randomised and allocation concealed, who was blinded, how many were excluded or lost to follow-up and why, whether cut-offs, outcomes and analyses were specified in advance, which confounders were adjusted for."
+    },
+    "extraction_confidence": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "high",
+        "medium",
+        "low",
+        null
+      ],
+      "description": "Confidence that the results are correct and complete: 'high' = every number comes from a clearly labelled table or sentence; 'medium' = some table rows or group labels had to be worked out; 'low' = text garbled or pages missing, a table could not be rebuilt, or the direction of an effect is unclear."
+    },
+    "extraction_confidence_reason": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "One short sentence on what made the extraction easy or hard."
+    }
+  },
+  "required": [
+    "article_type",
+    "study_label",
+    "first_author",
+    "year",
+    "title",
+    "journal",
+    "doi",
+    "registration",
+    "country",
+    "design",
+    "population",
+    "n_total",
+    "age",
+    "male_percent",
+    "intervention",
+    "comparator",
+    "follow_up",
+    "recruitment_period",
+    "funding",
+    "characteristics",
+    "results",
+    "not_extractable",
+    "quality_notes",
+    "extraction_confidence",
+    "extraction_confidence_reason"
+  ]
+}

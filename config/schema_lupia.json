@@ -1,0 +1,1395 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "x-redcap": {
+    "record_id_field": "record_id",
+    "record_id_source": "record_id_from_source_name",
+    "record_id_pattern": "\\d{3}LUPIAE",
+    "exclude": [
+      "record_id_from_source_name",
+      "not_report",
+      "documents",
+      "timeline",
+      "field_sources",
+      "extraction_confidence",
+      "extraction_confidence_reason"
+    ],
+    "date_fields": [
+      "indidiagnbiopsydate",
+      "labldate",
+      "stgsdateassess",
+      "stgspetscandate",
+      "fltfstartd",
+      "fltfendd",
+      "fltfradiotstrt",
+      "fltfradiotend",
+      "rlprdate",
+      "rlprbiopsydate",
+      "stgsdateassess_relapse",
+      "stgspetscandate_relapse",
+      "labldate_relapse",
+      "sltschemostartdate",
+      "sltschemoenddate",
+      "sltsradiostartdate",
+      "sltsradioenddate",
+      "sltsconsstartdatehdt",
+      "sltsconsenddatehdt",
+      "sltsconstranspldate",
+      "fupfdatevisitcontact",
+      "fupfdatedeath",
+      "fupfdate",
+      "fupfsalvagedatestart",
+      "fupfsalvagedateend",
+      "fupfdatediagnosis"
+    ],
+    "repeating": {
+      "follow_up": {
+        "key": "fupfdatevisitcontact",
+        "instance": "new",
+        "fields": [
+          "fupfdatevisitcontact",
+          "fupfsurvivalstatus",
+          "fupfdatedeath",
+          "fupfcausedeath",
+          "fupfrelapsprogr",
+          "fupfdate",
+          "fupfsalvagetherapy",
+          "fupfsalvagedatestart",
+          "fupfsalvagedateend",
+          "fupfevidencesecond",
+          "fupfdatediagnosis"
+        ]
+      }
+    }
+  },
+  "properties": {
+    "record_id_from_source_name": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The study record ID found in the source filename: three digits followed by LUPIAE, for example 050LUPIAE. Use null if the filename has none."
+    },
+    "not_report": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "not_report",
+        null
+      ],
+      "description": "Set to 'not_report' only if the document is not a medical document at all (for example a letter or an invoice). For any clinical document use null, even when it has little to extract."
+    },
+    "documents": {
+      "type": "array",
+      "maxItems": 250,
+      "description": "Write this first, after reading the whole record: its index, one entry per document in page order. A document is a discharge summary, consultation, report, laboratory sheet or other paper with its own heading or date; it may run over several pages, and one page may hold several. Use an empty array when the text is a timeline built from a long record read in parts (it says so at its start).",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "pages": {
+            "type": "string",
+            "description": "The pages of the document, from the [Page N] markers, for example 'page 7' or 'pages 7-9'."
+          },
+          "document_type": {
+            "type": "string",
+            "enum": [
+              "discharge_summary",
+              "consultation",
+              "mdt_decision",
+              "ct",
+              "pet_ct",
+              "other_imaging",
+              "pathology",
+              "immunohistochemistry",
+              "bone_marrow",
+              "laboratory",
+              "treatment_record",
+              "other"
+            ],
+            "description": "discharge_summary = discharge summary or epicrisis (виписка, епікриз); consultation = outpatient visit or specialist consultation; mdt_decision = tumour board or consilium decision (консиліум); ct; pet_ct; other_imaging = ultrasound, MRI, X-ray, endoscopy; pathology = histology or cytology without immunohistochemistry; immunohistochemistry = a pathology report with immunohistochemistry; bone_marrow = trephine biopsy or myelogram; laboratory = blood or other laboratory results; treatment_record = chemotherapy protocol, prescription or administration sheet; other = anything else (referral, certificate, form)."
+          },
+          "date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Date of the document: the day of the examination or report, or the first day of the stay or period it covers. YYYY-MM-DD; YYYY-MM or YYYY when only the month or the year is written. null when it has none."
+          },
+          "date_end": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Last day of the stay or period a discharge summary or treatment record covers, same format. Otherwise null."
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "What the document is about in a few English words, for example 'Admission for R-CHOP cycle 3', 'CT neck, chest, abdomen: progression', 'Lymph node biopsy: FL grade 1-2'. No names."
+          },
+          "copy_of": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "When this is the same document as one listed before it (a second copy, a page scanned twice), the pages of that first one, for example 'pages 4-5'. A document that only repeats the history, such as the discharge summary of a later cycle, is not a copy. Otherwise null."
+          }
+        },
+        "required": [
+          "pages",
+          "document_type",
+          "date",
+          "date_end",
+          "summary",
+          "copy_of"
+        ]
+      }
+    },
+    "timeline": {
+      "type": "array",
+      "maxItems": 300,
+      "description": "Write this after `documents`, before the REDCap fields. Every event of the patient's course, each one once, sorted by date, oldest first; events without a date go last, in page order. An event retold in several documents (a biopsy repeated in every later history, a scan in each discharge summary) is one entry, and its `pages` lists every place. One entry per biopsy or pathology report, immunohistochemistry, CT, PET-CT or other imaging, bone marrow examination, cycle of treatment (with the admission it was given in: no separate hospitalization entry for it), course of maintenance (one entry from the first to the last dose), radiotherapy, high-dose therapy or transplant, response assessment, relapse or progression, other hospital stay, visit or contact, death and second cancer. Laboratory entries only for the examinations used for the laboratory fields. The REDCap fields are then filled from this list. Use an empty array if there are no events.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "date_as_written": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The date or period of this event copied exactly as the original source writes it (for example '12.02.2024', 'з 03.06.2024 по 11.06.2024', 'березень 2021'). Use null if no date is given."
+          },
+          "date": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Date the event took place (biopsy taken, scan performed, report issued, treatment started), YYYY-MM-DD. When the document gives only a month and year write YYYY-MM, and only a year write YYYY. For a period, the start date. Use null if no date is given."
+          },
+          "date_end": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "End date when the event is a period (a hospital stay, a cycle, a course of maintenance or radiotherapy), same format as `date`. Otherwise null."
+          },
+          "event_type": {
+            "type": "string",
+            "enum": [
+              "hospitalization",
+              "laboratory",
+              "ct",
+              "pet_ct",
+              "immunohistochemistry",
+              "pathology",
+              "other_imaging",
+              "procedure",
+              "treatment",
+              "other"
+            ],
+            "description": "hospitalization = inpatient stay without treatment of the lymphoma; laboratory = blood, urine, biochemistry, serology, virology; ct = CT scan; pet_ct = PET-CT; immunohistochemistry = a pathology report that includes immunohistochemistry (markers such as CD20, CD10, BCL2, BCL6, Ki-67); pathology = histology, cytology, bone marrow, flow cytometry, FISH or PCR without immunohistochemistry; other_imaging = ultrasound, MRI, X-ray, endoscopy; procedure = biopsy, surgery, puncture; treatment = chemotherapy, immunotherapy, maintenance, radiotherapy, high-dose therapy, transplant; other = visit, contact, relapse or progression found clinically, death, second cancer or anything else."
+          },
+          "course_part": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "diagnosis",
+              "first_line",
+              "relapse",
+              "second_line",
+              "follow_up",
+              null
+            ],
+            "description": "The part of the course the event belongs to, as the instructions define it under 'Time points': diagnosis = the first diagnosis of follicular lymphoma and the staging before first-line therapy; first_line = first-line therapy with its maintenance, radiotherapy and response; relapse = the first relapse or progression after first-line therapy, with its biopsy and staging; second_line = the treatment given for it, with its maintenance, radiotherapy, consolidation and response; follow_up = everything after second-line therapy started (later relapses, third or later lines, visits, death, second cancer). Null when it cannot be told."
+          },
+          "title": {
+            "type": "string",
+            "description": "Short English label for the event, for example 'CT neck, chest, abdomen and pelvis', 'Excisional biopsy of left cervical lymph node', 'R-bendamustine cycle 1'."
+          },
+          "pages": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Every page on which this event is described, read from the [Page N] markers, the page of the original report or record first, for example 'page 14' or 'pages 14, 3, 27'. Take the details from all of them. Null if the text has no page markers."
+          },
+          "findings": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 8000,
+            "description": "For a ct, pet_ct or immunohistochemistry event: the whole text of that report copied word for word from its original report (from the fullest retelling only when the record has no original), in the language of the document, from the region or specimen through the full description (every lesion with its size, every marker with its result, Ki-67) to the conclusion; not translated, shortened or summarized. Each report is copied once: a retelling of it adds only its page to `pages`. Only names, dates of birth, addresses, phone numbers and ID, case or report numbers are replaced by [removed]. For any other event: one or two lines of English with what the record reports for it that matters for the study (regimen and cycle number, stage, response, biopsy result, status). Null if only the event itself is mentioned."
+          }
+        },
+        "required": [
+          "date_as_written",
+          "date",
+          "date_end",
+          "event_type",
+          "course_part",
+          "title",
+          "pages",
+          "findings"
+        ]
+      }
+    },
+    "gender": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        2,
+        null
+      ],
+      "description": "Patient: Gender. Codes: 1 = male; 2 = female. As the document states it, or as the words used for the patient show it (хворий / больной / поступив = male; хвора / больная / поступила = female)."
+    },
+    "indidiagnbiopsydate": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Diagnosis: Diagnostic Biopsy Date. Full date, YYYY-MM-DD. Date of the biopsy that established the first diagnosis of follicular lymphoma."
+    },
+    "indihistology": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        2,
+        3,
+        4,
+        null
+      ],
+      "description": "Diagnosis: Histologic Diagnosis. Codes: 1 = Follicular Lymphoma; 2 = In situ follicular neoplasia; 3 = Duodenal-type follicular lymphoma; 4 = Testicular follicular lymphoma."
+    },
+    "indihistgrade": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        2,
+        3,
+        null
+      ],
+      "description": "Diagnosis: Histologic Grade. Codes: 1 = 1-2; 2 = 3a; 3 = NA. Grade as written: 1, 2 or 1-2 is code 1; 3A is code 2."
+    },
+    "indiecogps": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        null
+      ],
+      "description": "Diagnosis: ECOG Performance Status. Codes: 1 = 0; 2 = 1; 3 = 2; 4 = 3; 5 = 4. The code is the ECOG value plus one (ECOG 0 is code 1, ECOG 1 is code 2)."
+    },
+    "indisymtopsb": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        2,
+        null
+      ],
+      "description": "Diagnosis: Systemic B symptoms. Codes: 1 = Yes; 2 = No."
+    },
+    "prspflipiz": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        null
+      ],
+      "description": "Diagnosis (prognostic score): FLIPI. Codes: 0 = 0; 1 = 1; 2 = 2; 3 = 3; 4 = 4; 5 = 5; 6 = NA. The FLIPI score (0-5) as written. A risk group without the score (low, intermediate, high) is not a score: use null. 6 (NA) only when the document says the FLIPI could not be determined."
+    },
+    "labldate": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Laboratory at diagnosis: Date Laboratory Examination. Full date, YYYY-MM-DD. Date of the laboratory examination the values of this form come from: the last one before first-line therapy started, at the diagnosis of follicular lymphoma."
+    },
+    "lablhemoglobinval": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        2,
+        null
+      ],
+      "description": "Laboratory at diagnosis: Hemoglobin. Codes: 1 = g/dl; 2 = mmol/L. 1 when hemoglobin is given in g/dl or g/L, 2 when in mmol/L."
+    },
+    "lablhemoglobingdl": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "Laboratory at diagnosis: Value (g/dl). Number, without the unit; a decimal comma is a decimal point. Hemoglobin in g/dl. A value in g/L is divided by 10 (125 g/L is 12.5), the only conversion allowed. Fill only when [lablhemoglobinval] = '1'."
+    },
+    "lablhemoglobinmmol": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "Laboratory at diagnosis: Value (mmol/L). Number, without the unit; a decimal comma is a decimal point. Hemoglobin in mmol/L. Fill only when [lablhemoglobinval] = '2'."
+    },
+    "lablwbc": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "Laboratory at diagnosis: WBC 10^3/mm^3. Number, without the unit; a decimal comma is a decimal point. Leukocytes in 10^3/mm3, the same number as 10^9/L (6.2 x 10^9/L is 6.2)."
+    },
+    "lablplateles": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "Laboratory at diagnosis: Platelets 10^3/mm^3. Number, without the unit; a decimal comma is a decimal point. Platelets in 10^3/mm3, the same number as 10^9/L."
+    },
+    "lablldh": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "Laboratory at diagnosis: LDH U/L. Number, without the unit; a decimal comma is a decimal point. LDH in U/L, from the same examination when it was measured then; otherwise the LDH closest before the start of therapy in the same period."
+    },
+    "lablldhratio": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "Laboratory at diagnosis: LDH - Upper Normal Limit U/L. Number, without the unit; a decimal comma is a decimal point. Upper limit of normal of LDH in U/L, from the reference range printed with the LDH value ('135-225' gives 225, 'до 250' gives 250). null when no range is printed."
+    },
+    "stgsdateassess": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Staging at diagnosis: Date of staging/restaging assessment. Full date, YYYY-MM-DD."
+    },
+    "stgsannarborstage": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        2,
+        3,
+        4,
+        null
+      ],
+      "description": "Staging at diagnosis: Ann Arbor Stage. Codes: 1 = I; 2 = II; 3 = III; 4 = IV. Roman numeral stage; ignore the letters A, B, E, S and X."
+    },
+    "stgslymphinv": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        0,
+        null
+      ],
+      "description": "Staging at diagnosis: Were lymph nodes involved. Codes: 1 = Yes; 0 = No."
+    },
+    "stgssitesinv": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        0,
+        1,
+        null
+      ],
+      "description": "Staging at diagnosis: Were extranodal sites involved ? (excluding bone marrow, liver and spleen). 1 = yes, 0 = no."
+    },
+    "stgsbmbiopsy": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        2,
+        3,
+        null
+      ],
+      "description": "Staging at diagnosis: Bone marrow biopsy. Codes: 1 = Positive; 2 = Negative; 3 = Not done."
+    },
+    "stgsbulkyyn": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        0,
+        1,
+        null
+      ],
+      "description": "Staging at diagnosis: Bulky Disease ( > 7 cm only ). 1 = yes, 0 = no. 1 when a node or mass larger than 7 cm is reported or the document says bulky; 0 when the largest lesion is given and is 7 cm or smaller."
+    },
+    "stgssplinv": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        0,
+        1,
+        null
+      ],
+      "description": "Staging at diagnosis: Was splenic involvement detected. 1 = yes, 0 = no."
+    },
+    "stgsliverinv": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        0,
+        1,
+        null
+      ],
+      "description": "Staging at diagnosis: Was liver involvement detected. 1 = yes, 0 = no."
+    },
+    "stgspetscan": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        0,
+        1,
+        null
+      ],
+      "description": "Staging at diagnosis: Was a PET-scan performed. 1 = yes, 0 = no. 1 when a PET scan was part of this staging."
+    },
+    "stgspetscandate": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Staging at diagnosis: Date of PET-scan. Full date, YYYY-MM-DD. Fill only when [stgspetscan] = '1'."
+    },
+    "fltfcither": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        2,
+        null
+      ],
+      "description": "First line: (Chemo-)Immunotherapy. Codes: 1 = Yes; 2 = No."
+    },
+    "fltftypether": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        2,
+        3,
+        4,
+        6,
+        7,
+        8,
+        5,
+        null
+      ],
+      "description": "First line: Type of Therapy. Codes: 1 = R-CHOP; 2 = R-CVP; 3 = R-bendamustine; 4 = R monotherapy; 6 = Obinutuzumab + CVP; 7 = Obinutuzumab + CHOP; 8 = Obinutuzumab + Bendamustine; 5 = Other (specify). The regimen as named. Use 5 for any regimen not listed and name it in fltftypetherspec."
+    },
+    "fltftypetherspec": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 200,
+      "description": "First line: Specify. Short English text. Fill only when [fltftypether] = '5'."
+    },
+    "fltfstartd": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "First line: Start date of first-line therapy. Full date, YYYY-MM-DD. The first day of the first cycle of first-line therapy."
+    },
+    "fltfendd": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "First line: End date of first-line therapy. Full date, YYYY-MM-DD. The last day of the last cycle of first-line induction. Maintenance and radiotherapy have their own fields and do not move this date. null while induction is still being given."
+    },
+    "fltfmainten": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        2,
+        null
+      ],
+      "description": "First line: Was Maintenance perfomed. Codes: 1 = Yes; 2 = No. 1 when anti-CD20 maintenance (rituximab or obinutuzumab every two or three months, підтримуюча терапія) followed first-line induction."
+    },
+    "fltfradiot": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        2,
+        null
+      ],
+      "description": "First line: Radiotherapy. Codes: 1 = Yes; 2 = No."
+    },
+    "fltfradiotstrt": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "First line: Start date of radiotherapy. Full date, YYYY-MM-DD. Fill only when [fltfradiot]=1."
+    },
+    "fltfradiotend": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "First line: End date of radiotherapy. Full date, YYYY-MM-DD. Fill only when [fltfradiot]=1."
+    },
+    "fltfclinrespass": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        2,
+        null
+      ],
+      "description": "First line: Response Assessment. Codes: 1 = Assessed; 2 = Not Assessed. 1 when the document reports a response to first-line therapy."
+    },
+    "fltfclinresp": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        2,
+        3,
+        4,
+        null
+      ],
+      "description": "First line: Clinical Response. Codes: 1 = CR; 2 = PR; 3 = SD; 4 = PD. Response at the end of first-line therapy, as stated in the document."
+    },
+    "rlprrefevent": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        2,
+        null
+      ],
+      "description": "Relapse: Type of event. Codes: 1 = Relapse; 2 = Progression. As the document names the event (рецидив = relapse, прогресування = progression); when it does not name it, 1 after a complete response, 2 after a partial response or stable disease or during therapy."
+    },
+    "rlprprevious": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        2,
+        3,
+        null
+      ],
+      "description": "Relapse: Did the event occurr during the previous treatment. Codes: 1 = Yes, during induction therapy; 2 = Yes, during maintenance therapy; 3 = No. 1 when the event was found while first-line induction was still being given; 2 during first-line maintenance; 3 after first-line therapy had ended."
+    },
+    "rlprdate": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Relapse: Date of Initial signs/symptoms of relapse/progression. Full date, YYYY-MM-DD. Date the first relapse or progression after first-line therapy was found."
+    },
+    "rlprbiopsydate": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Relapse: Diagnostic Biopsy Date. Full date, YYYY-MM-DD. Only when a biopsy was taken at relapse."
+    },
+    "rlprhistology": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        2,
+        null
+      ],
+      "description": "Relapse: Histologic Diagnosis. Codes: 1 = Follicular Lymphoma; 2 = Transformed Follicular Lymphoma. Only when a biopsy was taken at relapse."
+    },
+    "rlprecogps": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        null
+      ],
+      "description": "Relapse: ECOG Performance Status (immediately before the start of therapy). Codes: 1 = 0; 2 = 1; 3 = 2; 4 = 3; 5 = 4. The code is the ECOG value plus one (ECOG 0 is code 1, ECOG 1 is code 2)."
+    },
+    "rlprsymtopsb": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        2,
+        null
+      ],
+      "description": "Relapse: Systemic B symptoms (immediately before the start of therapy). Codes: 1 = Yes; 2 = No."
+    },
+    "stgsdateassess_relapse": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Staging at relapse: Date of staging/restaging assessment. Full date, YYYY-MM-DD."
+    },
+    "stgsannarborstage_relapse": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        2,
+        3,
+        4,
+        null
+      ],
+      "description": "Staging at relapse: Ann Arbor Stage. Codes: 1 = I; 2 = II; 3 = III; 4 = IV. Roman numeral stage; ignore the letters A, B, E, S and X."
+    },
+    "stgslymphinv_relapse": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        0,
+        null
+      ],
+      "description": "Staging at relapse: Were lymph nodes involved. Codes: 1 = Yes; 0 = No."
+    },
+    "stgssitesinv_relapse": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        0,
+        1,
+        null
+      ],
+      "description": "Staging at relapse: Were extranodal sites involved ? (excluding bone marrow, liver and spleen). 1 = yes, 0 = no."
+    },
+    "stgsbmbiopsy_relapse": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        2,
+        3,
+        null
+      ],
+      "description": "Staging at relapse: Bone marrow biopsy. Codes: 1 = Positive; 2 = Negative; 3 = Not done."
+    },
+    "stgsbulkyyn_relapse": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        0,
+        1,
+        null
+      ],
+      "description": "Staging at relapse: Bulky Disease ( > 7 cm only ). 1 = yes, 0 = no. 1 when a node or mass larger than 7 cm is reported or the document says bulky; 0 when the largest lesion is given and is 7 cm or smaller."
+    },
+    "stgssplinv_relapse": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        0,
+        1,
+        null
+      ],
+      "description": "Staging at relapse: Was splenic involvement detected. 1 = yes, 0 = no."
+    },
+    "stgsliverinv_relapse": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        0,
+        1,
+        null
+      ],
+      "description": "Staging at relapse: Was liver involvement detected. 1 = yes, 0 = no."
+    },
+    "stgspetscan_relapse": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        0,
+        1,
+        null
+      ],
+      "description": "Staging at relapse: Was a PET-scan performed. 1 = yes, 0 = no. 1 when a PET scan was part of this staging."
+    },
+    "stgspetscandate_relapse": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Staging at relapse: Date of PET-scan. Full date, YYYY-MM-DD. Fill only when [stgspetscan_relapse] = '1'."
+    },
+    "labldate_relapse": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Laboratory at relapse: Date Laboratory Examination. Full date, YYYY-MM-DD. Date of the laboratory examination the values of this form come from: the last one before second-line therapy started, at the relapse."
+    },
+    "lablhemoglobinval_relapse": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        2,
+        null
+      ],
+      "description": "Laboratory at relapse: Hemoglobin. Codes: 1 = g/dl; 2 = mmol/L. 1 when hemoglobin is given in g/dl or g/L, 2 when in mmol/L."
+    },
+    "lablhemoglobingdl_relapse": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "Laboratory at relapse: Value (g/dl). Number, without the unit; a decimal comma is a decimal point. Hemoglobin in g/dl. A value in g/L is divided by 10 (125 g/L is 12.5), the only conversion allowed. Fill only when [lablhemoglobinval_relapse] = '1'."
+    },
+    "lablhemoglobinmmol_relapse": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "Laboratory at relapse: Value (mmol/L). Number, without the unit; a decimal comma is a decimal point. Hemoglobin in mmol/L. Fill only when [lablhemoglobinval_relapse] = '2'."
+    },
+    "lablwbc_relapse": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "Laboratory at relapse: WBC 10^3/mm^3. Number, without the unit; a decimal comma is a decimal point. Leukocytes in 10^3/mm3, the same number as 10^9/L (6.2 x 10^9/L is 6.2)."
+    },
+    "lablplateles_relapse": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "Laboratory at relapse: Platelets 10^3/mm^3. Number, without the unit; a decimal comma is a decimal point. Platelets in 10^3/mm3, the same number as 10^9/L."
+    },
+    "lablldh_relapse": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "Laboratory at relapse: LDH U/L. Number, without the unit; a decimal comma is a decimal point. LDH in U/L, from the same examination when it was measured then; otherwise the LDH closest before the start of therapy in the same period."
+    },
+    "lablldhratio_relapse": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "Laboratory at relapse: LDH - Upper Normal Limit U/L. Number, without the unit; a decimal comma is a decimal point. Upper limit of normal of LDH in U/L, from the reference range printed with the LDH value ('135-225' gives 225, 'до 250' gives 250). null when no range is printed."
+    },
+    "sltschemoperfomed": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        2,
+        null
+      ],
+      "description": "Second line: Was (Chemo-)Immunotherapy perfomed. Codes: 1 = Yes; 2 = No."
+    },
+    "sltschemotype": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        null
+      ],
+      "description": "Second line: Specify type of treatment. Codes: 1 = R-CHOP; 2 = R-bendamustine; 3 = R-CVP; 4 = R-fludarabine; 5 = R-FC; 6 = R monotherapy; 7 = R-lenalidomide; 8 = Obinutuzumab-bendamustine; 9 = Idelalisib; 10 = Other (Specify). The regimen as named. Use 10 for any regimen not listed and name it in sltschemotypesp."
+    },
+    "sltschemotypesp": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 200,
+      "description": "Second line: Other (specify). Short English text. Fill only when [sltschemotype] = '10'."
+    },
+    "sltschemostartdate": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Second line: Start Date of (Chemo-)Immunotherapy. Full date, YYYY-MM-DD. The first day of the first cycle of second-line therapy."
+    },
+    "sltschemoenddate": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Second line: End Date of (Chemo-)Immunotherapy. Full date, YYYY-MM-DD. The last day of the last cycle of second-line induction. Maintenance, radiotherapy and consolidation have their own fields and do not move this date. null while induction is still being given."
+    },
+    "sltsresponse": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        2,
+        null
+      ],
+      "description": "Second line: Response to Initial treatment. Codes: 1 = Assessed; 2 = Not Assessed. 1 when the document reports a response to second-line therapy."
+    },
+    "sltsresponsevalue": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        2,
+        3,
+        4,
+        null
+      ],
+      "description": "Second line: Clinical response. Codes: 1 = CR; 2 = PR; 3 = SD; 4 = PD. Response to second-line therapy, as stated in the document."
+    },
+    "sltsmantperfomed": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        2,
+        null
+      ],
+      "description": "Second line: Was Maintenance perfomed. Codes: 1 = Yes; 2 = No. 1 when anti-CD20 maintenance followed second-line induction."
+    },
+    "sltsradioterperfomed": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        2,
+        null
+      ],
+      "description": "Second line: Was Radiotherapy perfomed. Codes: 1 = Yes; 2 = No."
+    },
+    "sltsradiostartdate": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Second line: Start Date of Radiotherapy. Full date, YYYY-MM-DD. Fill only when [sltsradioterperfomed] = '1'."
+    },
+    "sltsradioenddate": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Second line: End Date of Radiotherapy. Full date, YYYY-MM-DD. Fill only when [sltsradioterperfomed] = '1'."
+    },
+    "sltsconsperfomed": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        2,
+        null
+      ],
+      "description": "Second line: Was Consolidation perfomed. Codes: 1 = Yes; 2 = No. Consolidation means high-dose therapy with or without stem cell transplantation after second-line therapy."
+    },
+    "sltsconsstartdatehdt": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Second line: Start date of High Dose Therapy. Full date, YYYY-MM-DD. Fill only when [sltsconsperfomed] = '1'."
+    },
+    "sltsconsenddatehdt": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Second line: End date of High Dose Therapy. Full date, YYYY-MM-DD. Fill only when [sltsconsperfomed] = '1'."
+    },
+    "sltsconstranspl": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        2,
+        null
+      ],
+      "description": "Second line: Was stem cell transplantation applied. Codes: 1 = Yes; 2 = No. Fill only when [sltsconsperfomed] = '1'."
+    },
+    "sltsconstranspldate": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Second line: Date of transplant. Full date, YYYY-MM-DD. Fill only when [sltsconsperfomed] = '1'."
+    },
+    "fupfdatevisitcontact": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Follow-up: Date of visit/contact. Full date, YYYY-MM-DD. The latest date in the whole record on which the patient was seen, treated, examined or contacted (a visit, a discharge, a scan, a blood test)."
+    },
+    "fupfsurvivalstatus": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        2,
+        3,
+        null
+      ],
+      "description": "Follow-up: Survival status. Codes: 1 = Alive; 2 = Dead; 3 = Lost to follow up. Status on that date. A patient who was seen or discharged alive is 1."
+    },
+    "fupfdatedeath": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Follow-up: Date of death. Full date, YYYY-MM-DD. Fill only when [fupfsurvivalstatus] = '2'."
+    },
+    "fupfcausedeath": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        null
+      ],
+      "description": "Follow-up: Cause of death. Codes: 1 = Lymphoma; 2 = Treatment toxicity; 3 = Infection; 4 = Myelodysplastic syndrome/Acute leukaemia; 5 = Solid tumor; 6 = Not specified; 7 = Other (specify). Fill only when [fupfsurvivalstatus] = '2'."
+    },
+    "fupfrelapsprogr": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        2,
+        null
+      ],
+      "description": "Follow-up: Relapse or progression (since last visit). Codes: 1 = Yes; 2 = No. A relapse or progression after second-line therapy started. 1 when the document reports one; 2 only when it says the disease has not relapsed or progressed."
+    },
+    "fupfdate": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Follow-up: Date. Full date, YYYY-MM-DD. Date that relapse or progression was found. Fill only when [fupfrelapsprogr]=1."
+    },
+    "fupfsalvagetherapy": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        2,
+        3,
+        4,
+        null
+      ],
+      "description": "Follow-up: Was the patient administered chemo/radiotherapy at this relapse/progression. Codes: 1 = Yes; 2 = No; 3 = Unknown; 4 = Palliative care. Treatment given for the relapse or progression recorded in fupfrelapsprogr, that is, a third or later line of therapy. Fill only when [fupfrelapsprogr] = '1'."
+    },
+    "fupfsalvagedatestart": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Follow-up: Date therapy start. Full date, YYYY-MM-DD. Fill only when [fupfsalvagetherapy] = '1'."
+    },
+    "fupfsalvagedateend": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Follow-up: Date therapy end. Full date, YYYY-MM-DD. Fill only when [fupfsalvagetherapy] = '1'."
+    },
+    "fupfevidencesecond": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "enum": [
+        1,
+        2,
+        null
+      ],
+      "description": "Follow-up: Evidence of second malignancy. Codes: 1 = Yes; 2 = No. A cancer other than lymphoma diagnosed after the lymphoma. 1 when the document reports one; 2 only when it says there is none."
+    },
+    "fupfdatediagnosis": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Follow-up: Date of diagnosis. Full date, YYYY-MM-DD. Date the second cancer was diagnosed. Fill only when [fupfevidencesecond] = '1'."
+    },
+    "field_sources": {
+      "type": "array",
+      "maxItems": 88,
+      "description": "Write this after the REDCap fields: one entry for every REDCap field you filled (not null), in the order of the schema, saying where its value comes from so that a data manager can check it in the record.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "field": {
+            "type": "string",
+            "enum": [
+              "gender",
+              "indidiagnbiopsydate",
+              "indihistology",
+              "indihistgrade",
+              "indiecogps",
+              "indisymtopsb",
+              "prspflipiz",
+              "labldate",
+              "lablhemoglobinval",
+              "lablhemoglobingdl",
+              "lablhemoglobinmmol",
+              "lablwbc",
+              "lablplateles",
+              "lablldh",
+              "lablldhratio",
+              "stgsdateassess",
+              "stgsannarborstage",
+              "stgslymphinv",
+              "stgssitesinv",
+              "stgsbmbiopsy",
+              "stgsbulkyyn",
+              "stgssplinv",
+              "stgsliverinv",
+              "stgspetscan",
+              "stgspetscandate",
+              "fltfcither",
+              "fltftypether",
+              "fltftypetherspec",
+              "fltfstartd",
+              "fltfendd",
+              "fltfmainten",
+              "fltfradiot",
+              "fltfradiotstrt",
+              "fltfradiotend",
+              "fltfclinrespass",
+              "fltfclinresp",
+              "rlprrefevent",
+              "rlprprevious",
+              "rlprdate",
+              "rlprbiopsydate",
+              "rlprhistology",
+              "rlprecogps",
+              "rlprsymtopsb",
+              "stgsdateassess_relapse",
+              "stgsannarborstage_relapse",
+              "stgslymphinv_relapse",
+              "stgssitesinv_relapse",
+              "stgsbmbiopsy_relapse",
+              "stgsbulkyyn_relapse",
+              "stgssplinv_relapse",
+              "stgsliverinv_relapse",
+              "stgspetscan_relapse",
+              "stgspetscandate_relapse",
+              "labldate_relapse",
+              "lablhemoglobinval_relapse",
+              "lablhemoglobingdl_relapse",
+              "lablhemoglobinmmol_relapse",
+              "lablwbc_relapse",
+              "lablplateles_relapse",
+              "lablldh_relapse",
+              "lablldhratio_relapse",
+              "sltschemoperfomed",
+              "sltschemotype",
+              "sltschemotypesp",
+              "sltschemostartdate",
+              "sltschemoenddate",
+              "sltsresponse",
+              "sltsresponsevalue",
+              "sltsmantperfomed",
+              "sltsradioterperfomed",
+              "sltsradiostartdate",
+              "sltsradioenddate",
+              "sltsconsperfomed",
+              "sltsconsstartdatehdt",
+              "sltsconsenddatehdt",
+              "sltsconstranspl",
+              "sltsconstranspldate",
+              "fupfdatevisitcontact",
+              "fupfsurvivalstatus",
+              "fupfdatedeath",
+              "fupfcausedeath",
+              "fupfrelapsprogr",
+              "fupfdate",
+              "fupfsalvagetherapy",
+              "fupfsalvagedatestart",
+              "fupfsalvagedateend",
+              "fupfevidencesecond",
+              "fupfdatediagnosis"
+            ],
+            "description": "The REDCap field (its key above)."
+          },
+          "pages": {
+            "type": "string",
+            "description": "The page or pages the value was read from, the original source first, for example 'page 14' or 'pages 14, 31'."
+          },
+          "as_written": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "The value as the record writes it, in its language and format, for example '12.03.2024', 'R-CHOP №6', 'FLIPI - 3 бали', 'Hb 118 г/л'. Never a name or a date of birth."
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 300,
+            "description": "Only when it helps the check: copies or documents that disagree and which reading was taken (for example 'page 30 reads 18.03.2024, OCR; pages 14 and 22 read 13.03.2024'), a date taken from a tied event, a value converted from g/L. Otherwise null."
+          }
+        },
+        "required": [
+          "field",
+          "pages",
+          "as_written",
+          "note"
+        ]
+      }
+    },
+    "extraction_confidence": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "high",
+        "medium",
+        "low",
+        null
+      ],
+      "description": "Overall confidence that the coded fields are correct: 'high' = text clear and values explicit; 'medium' = some ambiguity (a date chosen between candidates, copies that disagree, a value inferred from context); 'low' = text garbled or cut off so that it cannot be relied on. A long or complicated course is not a reason for 'low'."
+    },
+    "extraction_confidence_reason": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "One short sentence on what made the fields easy or hard to determine, naming the uncertain fields."
+    }
+  },
+  "required": [
+    "record_id_from_source_name",
+    "not_report",
+    "documents",
+    "timeline",
+    "gender",
+    "indidiagnbiopsydate",
+    "indihistology",
+    "indihistgrade",
+    "indiecogps",
+    "indisymtopsb",
+    "prspflipiz",
+    "labldate",
+    "lablhemoglobinval",
+    "lablhemoglobingdl",
+    "lablhemoglobinmmol",
+    "lablwbc",
+    "lablplateles",
+    "lablldh",
+    "lablldhratio",
+    "stgsdateassess",
+    "stgsannarborstage",
+    "stgslymphinv",
+    "stgssitesinv",
+    "stgsbmbiopsy",
+    "stgsbulkyyn",
+    "stgssplinv",
+    "stgsliverinv",
+    "stgspetscan",
+    "stgspetscandate",
+    "fltfcither",
+    "fltftypether",
+    "fltftypetherspec",
+    "fltfstartd",
+    "fltfendd",
+    "fltfmainten",
+    "fltfradiot",
+    "fltfradiotstrt",
+    "fltfradiotend",
+    "fltfclinrespass",
+    "fltfclinresp",
+    "rlprrefevent",
+    "rlprprevious",
+    "rlprdate",
+    "rlprbiopsydate",
+    "rlprhistology",
+    "rlprecogps",
+    "rlprsymtopsb",
+    "stgsdateassess_relapse",
+    "stgsannarborstage_relapse",
+    "stgslymphinv_relapse",
+    "stgssitesinv_relapse",
+    "stgsbmbiopsy_relapse",
+    "stgsbulkyyn_relapse",
+    "stgssplinv_relapse",
+    "stgsliverinv_relapse",
+    "stgspetscan_relapse",
+    "stgspetscandate_relapse",
+    "labldate_relapse",
+    "lablhemoglobinval_relapse",
+    "lablhemoglobingdl_relapse",
+    "lablhemoglobinmmol_relapse",
+    "lablwbc_relapse",
+    "lablplateles_relapse",
+    "lablldh_relapse",
+    "lablldhratio_relapse",
+    "sltschemoperfomed",
+    "sltschemotype",
+    "sltschemotypesp",
+    "sltschemostartdate",
+    "sltschemoenddate",
+    "sltsresponse",
+    "sltsresponsevalue",
+    "sltsmantperfomed",
+    "sltsradioterperfomed",
+    "sltsradiostartdate",
+    "sltsradioenddate",
+    "sltsconsperfomed",
+    "sltsconsstartdatehdt",
+    "sltsconsenddatehdt",
+    "sltsconstranspl",
+    "sltsconstranspldate",
+    "fupfdatevisitcontact",
+    "fupfsurvivalstatus",
+    "fupfdatedeath",
+    "fupfcausedeath",
+    "fupfrelapsprogr",
+    "fupfdate",
+    "fupfsalvagetherapy",
+    "fupfsalvagedatestart",
+    "fupfsalvagedateend",
+    "fupfevidencesecond",
+    "fupfdatediagnosis",
+    "field_sources",
+    "extraction_confidence",
+    "extraction_confidence_reason"
+  ]
+}
