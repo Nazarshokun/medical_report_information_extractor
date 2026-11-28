@@ -152,6 +152,14 @@ PROVIDER_PRESETS: dict[str, dict] = {
         "default_model": "qwen3-30b-a3b-instruct-2507-mlx",
         "needs_key": False,
     },
+    # Inco's Splash engine for Apple silicon: a few models, each with a trained draft
+    # model, about 4x LM Studio's speed for Qwen3.8 27B. Started from the sidebar.
+    "Local — Splash": {
+        "backend": "openai",
+        "base_url": "http://127.0.0.1:8000/v1",
+        "default_model": "splash/qwen3.8-27b",
+        "needs_key": False,
+    },
     "Custom (OpenAI-compatible)": {
         "backend": "openai",
         "base_url": "",
@@ -3189,6 +3197,157 @@ def extract_reports(
     return results
 
 
+# --- Splash (Inco's local engine for Apple silicon) -----------------------------
+# Splash serves one model at a time, each paired with a draft model trained for it
+# (DFlash 2): the draft proposes several tokens and the model checks them in one
+# step, so the answer is the model's own, only faster. Measured on this Mac
+# (M5 Pro, 64 GB) on 2026-11-28: Qwen3.8 27B MLX at 64-71 tokens/s, against about
+# 15 for the GGUF copy in LM Studio. The app starts and stops the server itself,
+# from the model files LM Studio already holds, so nothing is copied.
+SPLASH_PROVIDER = "Local — Splash"
+SPLASH_MODELS: dict[str, dict] = {
+    "qwen3.8-27b": {
+        "label": "Qwen3.8 27B",
+        "lmstudio_dir": "lmstudio-community/Qwen3.8-27B-MLX-4bit",
+        "hub": "mlx-community/Qwen3.8-27B-4bit",
+        "draft": "incoai/Qwen3.8-27B-DFlash2",
+    },
+    "qwen3.6-35b-a3b": {
+        "label": "Qwen3.6 35B-A3B",
+        "lmstudio_dir": "lmstudio-community/Qwen3.6-35B-A3B-MLX-4bit",
+        "hub": "mlx-community/Qwen3.6-35B-A3B-4bit",
+        "draft": "incoai/Qwen3.6-35B-A3B-DFlash2",
+    },
+    "inkling-2-mini": {
+        "label": "Inkling 2 Mini",
+        "lmstudio_dir": "lmstudio-community/Inkling-2-Mini-MLX-4bit",
+        "hub": "mlx-community/Inkling-2-Mini-4bit",
+        "draft": "incoai/Inkling-2-Mini-DFlash2",
+    },
+}
+# Thinking effort for requests that do not set one (the pre-screen sends "none"
+# itself). Splash's own default for Qwen3.8 is "xhigh", which on a real pathology
+# report thought through the whole 20,000-token output budget without answering.
+SPLASH_THINKING_LEVELS = ("none", "low", "medium", "high", "xhigh")
+# Thinking tokens per request, after which Splash closes the thinking and the
+# model writes its answer: keeps a looping thought from eating the output budget.
+SPLASH_THINKING_BUDGET = 4000
+SPLASH_LOG = Path(tempfile.gettempdir()) / "medical-report-extractor-splash.log"
+# The server, its Python front end (which outlives `splash serve` when that is
+# killed) and its engine.
+SPLASH_PROCESS_PATTERNS = ("splash serve", "libexec/python/bin/python3 -u -P -m server.server", "splash serve-native")
+
+
+def find_splash_cli() -> str | None:
+    """Path of the `splash` command, or None when Splash is not installed."""
+    found = shutil.which("splash")
+    if found:
+        return found
+    for candidate in ("/opt/homebrew/bin/splash", "/usr/local/bin/splash"):
+        if Path(candidate).is_file():
+            return candidate
+    return None
+
+
+def splash_local_model_dir(key: str) -> Path | None:
+    """The MLX copy of a Splash model in LM Studio's models folder, if there is one."""
+    folder = Path.home() / ".lmstudio" / "models" / SPLASH_MODELS[key]["lmstudio_dir"]
+    return folder if (folder / "config.json").is_file() else None
+
+
+def splash_served_model(base_url: str) -> str | None:
+    """The model a Splash server at `base_url` is serving, or None when none answers."""
+    url = (base_url or "").rstrip("/") + "/models"
+    try:
+        import urllib.request
+
+        with urllib.request.urlopen(url, timeout=2) as response:
+            data = json.loads(response.read().decode("utf-8"))
+        models = data.get("data") or []
+        return models[0].get("id") if models else None
+    except Exception:
+        return None
+
+
+def _splash_pids() -> list[int]:
+    pids: set[int] = set()
+    for pattern in SPLASH_PROCESS_PATTERNS:
+        try:
+            out = subprocess.run(["pgrep", "-f", pattern], capture_output=True, text=True, timeout=10).stdout
+        except Exception:
+            continue
+        pids.update(int(p) for p in out.split() if p.isdigit() and int(p) != os.getpid())
+    return sorted(pids)
+
+
+def stop_splash(timeout: float = 60) -> bool:
+    """Stop every Splash server on this Mac. True when one was running."""
+    pids = _splash_pids()
+    if not pids:
+        return False
+    for pid in pids:
+        try:
+            os.kill(pid, 15)
+        except OSError:
+            pass
+    deadline = time.time() + timeout
+    while time.time() < deadline and _splash_pids():
+        time.sleep(0.5)
+    for pid in _splash_pids():  # an engine that did not stop in time
+        try:
+            os.kill(pid, 9)
+        except OSError:
+            pass
+    return True
+
+
+def start_splash(
+    key: str, base_url: str, thinking: str = "medium", max_memory_gb: int = 0, timeout: float = 3600
+) -> str:
+    """Start Splash with model `key` (stopping any server first) and return the
+    model id it serves. Uses LM Studio's MLX copy when there is one; otherwise
+    Splash downloads the model. Raises RuntimeError with the log's end on failure."""
+    cli = find_splash_cli()
+    if cli is None:
+        raise RuntimeError("Splash is not installed. Install it with `brew install incoai/tap/splash`.")
+    model = SPLASH_MODELS[key]
+    stop_splash()
+    port = urlparse(base_url or "").port or 8000
+    local_dir = splash_local_model_dir(key)
+    if local_dir is not None:
+        # With local files Splash does not fetch the draft itself (about 4 GB, once).
+        try:
+            from huggingface_hub import snapshot_download
+        except ImportError as exc:
+            raise RuntimeError("The `huggingface_hub` package is needed to download Splash's draft model.") from exc
+        draft_dir = snapshot_download(model["draft"])
+        served = f"splash/{key}"
+        args = ["serve", "--model", served, "--model-dir", str(local_dir), "--draft-model", draft_dir]
+    else:
+        served = model["hub"]
+        args = ["serve", "--model", served]
+    args += [
+        "--port", str(port), "--language-only",
+        "--default-reasoning-effort", thinking,
+        "--thinking-token-budget", str(SPLASH_THINKING_BUDGET),
+    ]
+    if max_memory_gb:
+        args += ["--max-memory", f"{int(max_memory_gb)}G"]
+    log = open(SPLASH_LOG, "w", encoding="utf-8")
+    process = subprocess.Popen([cli, *args], stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        if splash_served_model(base_url) == served:
+            return served
+        if process.poll() is not None:
+            break
+        time.sleep(1)
+    else:
+        stop_splash()
+    tail = SPLASH_LOG.read_text(encoding="utf-8", errors="replace").strip().splitlines()[-5:]
+    raise RuntimeError("Splash did not start. " + " ".join(tail))
+
+
 # --- Long documents and reasoning -----------------------------------------------
 # One call over a 50-page record loses dates: the model has to hold the whole
 # course in mind while a schema-constrained answer leaves it no room to think. A
@@ -3989,6 +4148,9 @@ for _key, _default in {
     "max_tokens_openai": 20000,
     "max_tokens_anthropic": 64000,
     "max_retries": 1,
+    "splash_model": "qwen3.8-27b",
+    "splash_thinking": "medium",
+    "splash_max_memory_gb": 0,
     "split_multi_report_files": True,
     "prescreen_skip": True,
     "ocr_languages": "eng",
@@ -4023,7 +4185,7 @@ with st.sidebar:
         key="provider",
         on_change=_on_provider_change,
         help=(
-            "OpenAI and local servers (Ollama, LM Studio, vLLM) use the OpenAI-compatible "
+            "OpenAI and local servers (Ollama, LM Studio, Splash, vLLM) use the OpenAI-compatible "
             "API. Anthropic uses the native Claude API."
         ),
     )
@@ -4270,6 +4432,78 @@ with st.sidebar:
                         st.success(f"Unloaded {', '.join(unloaded)}." if unloaded else "No model was loaded.")
                     except Exception as exc:
                         st.error(f"Could not unload: {exc}")
+
+    if provider_name == SPLASH_PROVIDER and not remote_endpoint:
+        with st.expander("Splash model", expanded=True):
+            if find_splash_cli() is None:
+                st.caption(
+                    "Splash is not installed. Install it with `brew install incoai/tap/splash` "
+                    "(Apple silicon M3 or newer, macOS 26.4 or later)."
+                )
+            else:
+                running = splash_served_model(base_url)
+                st.caption(f"Running: `{running}`" if running else "Splash is not running.")
+                st.selectbox(
+                    "Splash model",
+                    list(SPLASH_MODELS),
+                    key="splash_model",
+                    format_func=lambda key: SPLASH_MODELS[key]["label"]
+                    + ("" if splash_local_model_dir(key) else " (downloads first)"),
+                    help=(
+                        "Splash runs only these models. Models already in LM Studio's folder "
+                        "are used from there; the others are downloaded on first start."
+                    ),
+                )
+                st.selectbox(
+                    "Thinking",
+                    SPLASH_THINKING_LEVELS,
+                    key="splash_thinking",
+                    help=(
+                        "How much the model thinks before answering. `medium` suits pathology "
+                        "reports; `xhigh` (Splash's own default for Qwen3.8) can spend the whole "
+                        f"output budget thinking. Thinking stops after {SPLASH_THINKING_BUDGET:,} "
+                        "tokens in any case. Applies from the next start."
+                    ),
+                )
+                st.number_input(
+                    "Memory cap (GB, 0 = automatic)",
+                    min_value=0,
+                    max_value=256,
+                    step=4,
+                    key="splash_max_memory_gb",
+                    help=(
+                        "Limit Splash's memory to leave room for LM Studio, OCR and other "
+                        "apps. Automatic uses most of the Mac's memory."
+                    ),
+                )
+
+                def _start_splash() -> None:
+                    try:
+                        with st.spinner("Starting Splash (the first start of a model takes a few minutes)…"):
+                            served = start_splash(
+                                st.session_state["splash_model"],
+                                st.session_state["base_url"],
+                                thinking=st.session_state["splash_thinking"],
+                                max_memory_gb=int(st.session_state["splash_max_memory_gb"]),
+                            )
+                        st.session_state["model_text"] = served
+                        st.session_state["available_models"] = []
+                        st.session_state["splash_message"] = ("success", f"Splash is serving `{served}`.")
+                    except Exception as exc:
+                        st.session_state["splash_message"] = ("error", f"Could not start Splash: {exc}")
+
+                def _stop_splash() -> None:
+                    stopped = stop_splash()
+                    st.session_state["splash_message"] = (
+                        "success", "Splash stopped." if stopped else "Splash was not running."
+                    )
+
+                start_col, stop_col = st.columns(2)
+                start_col.button("Start", on_click=_start_splash, help="Start Splash with this model, stopping any running one.")
+                stop_col.button("Stop", on_click=_stop_splash, help="Stop Splash and free its memory.")
+                message = st.session_state.pop("splash_message", None)
+                if message:
+                    (st.success if message[0] == "success" else st.error)(message[1])
 
     split_multi_report_files = st.checkbox(
         "Split files with multiple reports",
