@@ -24,6 +24,10 @@
       "maxLength": 12000,
       "description": "All microscopy and immunohistochemistry text from the report, output in English. The report may be in any language; translate it into English."
     },
+    "ki67_percent": {
+      "type": ["number", "null"],
+      "description": "Ki-67 (MIB-1) proliferation index as a number from 0 to 100, the percent of positive tumour cells (e.g. 'Ki-67 80%' -> 80, 'Кі-67 ~15%' -> 15). For a range such as 70-80% give the midpoint (75). Null if Ki-67 is not reported or is given only in words without a percent. Ki-67 is still listed in additional_markers as usual."
+    },
     "extraction_confidence": {
       "type": ["string", "null"],
       "enum": ["high", "medium", "low", null],
@@ -65,6 +69,7 @@
     "report_date",
     "not_report",
     "text_from_report",
+    "ki67_percent",
     "additional_markers",
     "extraction_confidence",
     "extraction_confidence_reason"
